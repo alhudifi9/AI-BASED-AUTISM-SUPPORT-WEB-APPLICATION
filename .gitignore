@@ -1,0 +1,24 @@
+# Created on first run: database, secret key, backups, trained models (private, never commit)
+App/instance/
+# Not part of the hand-over project: tests, developer tools and documents
+App/tests/
+App/tools/
+Documents/
+# Virtual environments
+.venv/
+venv/
+# Python caches (keep *.pyd: the bundled libraries need them)
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+# ASSISTments data: its terms do not allow passing it on (the folder's README.md stays)
+App/data/ASSISTments_2009_2010/skill_builder_data*.csv
+App/data/ASSISTments_2009_2010/prepared_attempts.csv
+# Local tool and system files
+.claude/
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store

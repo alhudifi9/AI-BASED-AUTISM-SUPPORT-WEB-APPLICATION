@@ -1,0 +1,168 @@
+/* ===== DESIGN SYSTEM: one stylesheet for every page (child screens + shared parts) =====
+   Each color keeps ONE meaning everywhere: blue = do something, green = correct / done,
+   violet = decided by the AI, amber = a hint (never red, so a mistake never looks alarming). */
+
+/* Fonts kept in website/fonts (SIL Open Font License), so they work without internet:
+   Nunito, a round friendly font for English; Tajawal for Arabic (each used only for its own letters) */
+@font-face { font-family: "Nunito"; font-weight: 400; font-display: swap; src: url("fonts/nunito-latin-400.woff2") format("woff2"); }
+@font-face { font-family: "Nunito"; font-weight: 700; font-display: swap; src: url("fonts/nunito-latin-700.woff2") format("woff2"); }
+@font-face { font-family: "Nunito"; font-weight: 800; font-display: swap; src: url("fonts/nunito-latin-800.woff2") format("woff2"); }
+@font-face { font-family: "Nunito"; font-weight: 900; font-display: swap; src: url("fonts/nunito-latin-900.woff2") format("woff2"); }
+@font-face { font-family: "Tajawal"; font-weight: 400; font-display: swap; src: url("fonts/tajawal-arabic-400.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "Tajawal"; font-weight: 700; font-display: swap; src: url("fonts/tajawal-arabic-700.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "Tajawal"; font-weight: 800; font-display: swap; src: url("fonts/tajawal-arabic-800.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: "Tajawal"; font-weight: 900; font-display: swap; src: url("fonts/tajawal-arabic-900.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF; }
+:root {
+  --bg: #f7f5fb; --surface: #ffffff; --ink: #1f2a44; --soft: #56607a; --line: #e5e1ee; --line-2: #d8d2e6;
+  --blue: #2f6db0; --blue-dark: #24578f; --blue-soft: #e6effa;
+  --green: #2a7a57; --green-dark: #1f5f43; --green-soft: #e2f3ea;
+  --ai: #5b43b0; --ai-dark: #46328f; --ai-soft: #efeafd; --ai-line: #d9cff7;
+  --amber: #c98a12; --amber-ink: #7c5300; --amber-soft: #fff3d6;
+  --coral: #ef7d6b; --sun: #f5b93a; --sky: #8ec5f0; --mint: #9fdcc0;
+  --radius-s: 12px; --radius: 20px; --radius-l: 28px;
+  --shadow-s: 0 1px 2px rgba(31, 42, 68, .06), 0 2px 6px rgba(31, 42, 68, .05);
+  --shadow: 0 2px 4px rgba(31, 42, 68, .05), 0 10px 28px rgba(31, 42, 68, .08);
+  --shadow-l: 0 18px 50px rgba(31, 42, 68, .16);
+  --font: "Nunito", "Tajawal", "Segoe UI Variable Text", "Segoe UI", "Noto Sans Arabic", Tahoma, system-ui, sans-serif;
+  --ease: cubic-bezier(.2, .8, .3, 1.2);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--bg); min-height: 100vh; line-height: 1.45; }
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; }
+img { max-width: 100%; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 10px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.muted { color: var(--soft); }
+
+/* ----- Buttons ----- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 16px;
+       min-height: 56px; padding: 0 24px; font: 800 20px var(--font); cursor: pointer; color: #fff; background: var(--blue);
+       box-shadow: 0 4px 0 var(--blue-dark); transition: transform .15s var(--ease), box-shadow .15s; white-space: nowrap; }
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--blue-dark); }
+.btn.go { background: var(--green); box-shadow: 0 4px 0 var(--green-dark); }
+.btn.ai { background: var(--ai); box-shadow: 0 4px 0 var(--ai-dark); }
+.btn.ghost { background: var(--surface); color: var(--blue); box-shadow: inset 0 0 0 2px var(--line-2); }
+.btn.hint { background: var(--amber-soft); color: var(--amber-ink); box-shadow: inset 0 0 0 2px var(--amber); }
+.btn.sm { min-height: 42px; padding: 0 16px; font-size: 15px; border-radius: 12px; box-shadow: none; }
+.btn.lg { min-height: 68px; padding: 0 32px; font-size: 24px; border-radius: 20px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 14px; font-weight: 700;
+        background: var(--surface); color: var(--soft); }
+.chip.ai { background: var(--ai-soft); color: var(--ai); }
+.chip.ok { background: var(--green-soft); color: var(--green-dark); }
+.chip.warn { background: var(--amber-soft); color: var(--amber-ink); }
+.card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px 22px; }
+
+/* ===== CHILD SCREENS ===== */
+body.child { background: radial-gradient(900px 420px at 110% -10%, #e4ecff 0, transparent 60%),
+                         radial-gradient(700px 380px at -10% 110%, #e5f6ee 0, transparent 60%), var(--bg); }
+/* The child screens use the whole screen, like an app: the page grows with the window, the content fills the height */
+.page { width: 100%; min-height: 100vh; margin: 0; padding: clamp(14px, 2vw, 36px) clamp(16px, 3vw, 56px) 110px; position: relative;
+        display: flex; flex-direction: column; }
+.kid-head { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+.kid-head h1 { flex: 1; margin: 0; text-align: center; font-size: clamp(22px, 2.6vw, 40px); font-weight: 900; }
+.kidnav { display: flex; gap: 8px; padding: 6px; background: var(--surface); border-radius: 22px; box-shadow: var(--shadow-s); }
+.kidnav a { width: clamp(64px, 5.2vw, 100px); height: clamp(62px, 4.8vw, 92px); border-radius: 16px; display: flex; flex-direction: column; align-items: center;
+            justify-content: center; font-size: clamp(26px, 2.2vw, 42px); line-height: 1.1; transition: background .2s; }
+.kidnav a small { font-size: clamp(13px, .9vw, 17px); font-weight: 800; color: var(--soft); }
+.kidnav a:hover { background: var(--bg); }
+.kidnav a.on { background: var(--blue-soft); box-shadow: inset 0 0 0 2px var(--blue); }
+.kidnav a.on small { color: var(--blue); }
+.stars { color: var(--sun); font-size: clamp(24px, 2vw, 36px); letter-spacing: 2px; min-width: 70px; text-align: end; text-shadow: 0 1px 0 #c98a12; }
+.lang { display: flex; background: var(--surface); border-radius: 999px; padding: 4px; box-shadow: var(--shadow-s); }
+.lang a { padding: 8px 18px; font-size: 17px; font-weight: 800; color: var(--soft); border-radius: 999px; }
+.lang a.on { background: var(--blue); color: #fff; }
+
+/* Round menu photos */
+.thumb { display: inline-grid; place-items: center; flex: none; overflow: hidden; border-radius: 18px; background: var(--bg); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Mascot "Nour" + the AI coach speech bubble */
+.mascot { display: inline-block; flex: none; }
+.mascot .blink { animation: blink 5s infinite; transform-origin: center; transform-box: fill-box; }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+.float { animation: float 4s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateY(-6px); } }
+.coach { display: flex; align-items: center; gap: 12px; }
+.bubble { position: relative; background: var(--ai-soft); color: var(--ai-dark); border: 2px solid var(--ai-line); border-radius: 18px;
+          padding: 8px 14px; font-weight: 800; font-size: 16px; }
+.bubble::before { content: ""; position: absolute; inset-inline-start: -9px; top: 50%; width: 14px; height: 14px; background: var(--ai-soft);
+                  border-inline-start: 2px solid var(--ai-line); border-bottom: 2px solid var(--ai-line); transform: translateY(-50%) rotate(45deg); }
+[dir="rtl"] .bubble::before { transform: translateY(-50%) rotate(-45deg); }
+
+/* Progress header in every game: level badge, level dots, three "next level" circles */
+.progress { display: flex; justify-content: center; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 8px; }
+.level { display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px; border-radius: 999px; background: var(--ai-soft);
+         color: var(--ai); font-weight: 900; font-size: clamp(16px, 1.3vw, 22px); box-shadow: inset 0 0 0 2px var(--ai-line); }
+.level .dots { letter-spacing: 3px; }
+.streak { display: flex; align-items: center; gap: 8px; font-size: clamp(15px, 1.2vw, 21px); font-weight: 800; color: var(--soft); }
+.streak i { width: clamp(32px, 2.4vw, 46px); height: clamp(32px, 2.4vw, 46px); border-radius: 50%; border: 3px dashed var(--line-2); background: var(--surface);
+            display: grid; place-items: center; font-style: normal; font-size: 17px; transition: transform .3s var(--ease); }
+.streak i.on { border: 3px solid var(--green); background: var(--green-soft); transform: scale(1.08); }
+
+/* Difficulty meter: bars that grow like a signal, green (easy) to violet (expert) */
+.difficulty { display: inline-flex; align-items: center; gap: 12px; padding: 8px 16px 8px 12px; border-radius: 18px; background: var(--surface);
+              box-shadow: var(--shadow-s), inset 0 0 0 2px var(--ai-line); }
+.difficulty .meter { display: flex; align-items: flex-end; gap: 5px; height: 46px; }
+.difficulty .meter i { width: clamp(12px, 1.1vw, 16px); border-radius: 4px; background: #e6e3ef; transition: background .3s; }
+.difficulty .meter i.on.b1 { background: #4caf7a; } .difficulty .meter i.on.b2 { background: #9bc53d; }
+.difficulty .meter i.on.b3 { background: #f5b93a; } .difficulty .meter i.on.b4 { background: #ef8a4a; }
+.difficulty .meter i.on.b5 { background: #e0607a; } .difficulty .meter i.on.b6 { background: var(--ai); }
+.difficulty .meter i.now { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ink); }
+.difficulty .words { display: flex; flex-direction: column; line-height: 1.15; }
+.difficulty .words b { font-size: clamp(17px, 1.4vw, 23px); font-weight: 900; color: var(--ink); }
+.difficulty .words small { font-size: 13px; font-weight: 800; color: var(--soft); }
+
+/* Feedback bar after an answer, and the break screen */
+.feedback { display: none; position: fixed; inset-inline: 0; bottom: 22px; margin: 0 auto; width: min(960px, calc(100% - 32px));
+            align-items: center; gap: 16px; padding: 14px 16px 14px 22px; border-radius: 24px; background: var(--surface);
+            box-shadow: var(--shadow-l); border: 3px solid var(--green); animation: rise .45s var(--ease); z-index: 5; }
+.feedback.gentle { border-color: var(--amber); }
+.feedback .words { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.feedback .praise { font-size: 26px; font-weight: 900; color: var(--green-dark); }
+.feedback.gentle .praise { color: var(--amber-ink); }
+@keyframes rise { from { transform: translateY(40px); opacity: 0; } }
+.overlay { display: none; position: fixed; inset: 0; background: rgba(31, 42, 68, .45); backdrop-filter: blur(4px); place-items: center; z-index: 9; }
+.modal { width: min(560px, 92vw); background: var(--surface); border-radius: var(--radius-l); padding: 32px; text-align: center; box-shadow: var(--shadow-l); }
+.modal h3 { font-size: 30px; margin: 14px 0 6px; } .modal p { font-size: 19px; color: var(--soft); margin: 0; }
+.breathe { width: 130px; height: 130px; margin: 0 auto; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #d8f1e4, #9fd6ba);
+           box-shadow: 0 0 0 14px rgba(159, 214, 186, .25); animation: breathe 8s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.28); box-shadow: 0 0 0 26px rgba(159, 214, 186, .12); } }
+.choices { display: grid; gap: 12px; margin-top: 22px; }
+.choices .btn { width: 100%; }
+#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 8; }
+/* Right answer: stars burst from the card, a check mark appears, the helper bounces */
+.burst { position: fixed; z-index: 7; pointer-events: none; font-size: 26px; transform: translate(-50%, -50%);
+         animation: burst .95s cubic-bezier(.15, .7, .3, 1) forwards; }
+@keyframes burst { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.3); } 20% { opacity: 1; }
+                   100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.1) rotate(40deg); } }
+.got-it { position: relative; animation: pop .5s var(--ease); }
+.got-it::after { content: "✓"; position: absolute; top: 8px; inset-inline-end: 8px; width: 44px; height: 44px; border-radius: 50%;
+                 background: var(--green); color: #fff; font-size: 26px; font-weight: 900; display: grid; place-items: center;
+                 box-shadow: 0 4px 10px rgba(42, 122, 87, .35); animation: pop .5s var(--ease); z-index: 2; }
+.bounce { animation: bounce 1s var(--ease) 2; }
+@keyframes bounce { 30% { transform: translateY(-14px) rotate(-6deg); } 60% { transform: translateY(0) rotate(4deg); } }
+/* Wrong answer: the right picture glows softly and a hand points to it (a calm "this one") */
+.look-here { position: relative; box-shadow: 0 0 0 5px var(--green), 0 0 0 14px var(--green-soft) !important; animation: glow-soft 1.6s ease-in-out 3; }
+.look-here::after { content: "👆"; position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); font-size: 40px; animation: point 1s ease-in-out infinite; }
+@keyframes glow-soft { 50% { box-shadow: 0 0 0 5px var(--green), 0 0 0 22px rgba(226, 243, 234, .6); } }
+@keyframes point { 50% { transform: translate(-50%, -8px); } }
+.pop { animation: pop .5s var(--ease); }
+@keyframes pop { 40% { transform: scale(1.12); } }
+.shake { animation: shake .4s; }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+/* Calm mode (set by the parent) and the device "reduce motion" setting: no movement, softer colors */
+body.calm *, body.calm *::before { animation: none !important; transition: none !important; }
+body.calm .tile, body.calm .hero { filter: saturate(.55); }
+body.calm #confetti { display: none; }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+
+@media (max-width: 720px) {
+  .page { padding: 12px 16px 120px; min-height: 0; }
+  .kid-head { flex-wrap: wrap; } .kid-head h1 { order: 3; flex-basis: 100%; }
+  .kidnav a { width: 60px; height: 58px; font-size: 24px; }
+  .feedback { flex-wrap: wrap; } .feedback .btn { width: 100%; }
+}

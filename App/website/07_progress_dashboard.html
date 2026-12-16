@@ -1,0 +1,84 @@
+{% extends '00_parent_layout.html' %}
+{% import 'icons.html' as ui %}
+{# A simple page for parents: one clear answer at the top, three numbers, strong and weak skills, what to do next.
+   The technical details (ratings, model, charts) are on "How the AI works". #}
+{% set skill_icons = {'colors': '🎨', 'shapes': '🔷', 'animals': '🐶', 'emotions': '😊', 'numbers': '🔢'} %}
+{% set mood_icons = {'good': '🌟', 'steady': '🌱', 'quiet': '💤'} %}
+{% block title %}Overview{% endblock %}
+{% block style %}
+<style>
+  .verdict { display: flex; align-items: center; gap: clamp(16px, 2vw, 28px); padding: clamp(20px, 2.4vw, 36px); border-radius: var(--radius-l);
+             margin-bottom: 18px; color: #fff; box-shadow: var(--shadow); }
+  .verdict.good { background: linear-gradient(120deg, #2a7a57, #1f5f43); }
+  .verdict.steady { background: linear-gradient(120deg, #2f6db0, #24578f); }
+  .verdict.quiet { background: linear-gradient(120deg, #56607a, #3d4660); }
+  .verdict .big { font-size: clamp(54px, 5vw, 80px); line-height: 1; }
+  .verdict h2 { margin: 0; font-size: clamp(24px, 2.4vw, 36px); font-weight: 900; } .verdict p { margin: 6px 0 0; font-size: clamp(16px, 1.3vw, 20px); opacity: .95; }
+  .num { text-align: center; padding: 24px 18px; }
+  .num .ico { font-size: 34px; } .num b { display: block; font-size: clamp(36px, 3.4vw, 52px); font-weight: 900; line-height: 1.1; margin-top: 6px; }
+  .num span { color: var(--soft); font-size: 16px; font-weight: 700; }
+  .skill { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 18px; }
+  .skill:last-child { border-bottom: 0; }
+  .skill .emo { font-size: 30px; } .skill .name { flex: 1; font-weight: 800; }
+  .skill .stars { font-size: 22px; min-width: 0; text-shadow: none; }
+  .tag { font-size: 14px; font-weight: 800; padding: 4px 12px; border-radius: 999px; white-space: nowrap; }
+  .tag.up { background: var(--green-soft); color: var(--green-dark); } .tag.down { background: var(--amber-soft); color: var(--amber-ink); }
+  .tag.same { background: var(--blue-soft); color: var(--blue-dark); }
+  .todo { font-size: 18px; line-height: 1.6; margin: 0; padding-inline-start: 24px; } .todo li { margin-bottom: 8px; }
+  .words { display: flex; gap: 12px; flex-wrap: wrap; }
+  .word { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 16px; border-radius: 16px; background: var(--bg); font-weight: 800; }
+  .word img { width: 56px; height: 56px; object-fit: contain; }
+  .more { display: flex; gap: 12px; flex-wrap: wrap; }
+</style>
+{% endblock %}
+{% block heading %}How is your child doing?{% endblock %}
+{% block lead %}A short summary of the last 7 days.{% endblock %}
+{% block content %}
+  <div class="verdict {{ headline.mood }}">
+    <span class="big">{{ mood_icons[headline.mood] }}</span>
+    <div><h2>{{ headline.title }}</h2><p>{{ headline.text }}</p></div>
+  </div>
+
+  <div class="grid g3">
+    <div class="card num"><span class="ico">📅</span><b>{{ week.usage.days }} of 7</b><span>days played this week</span></div>
+    <div class="card num"><span class="ico">✅</span><b>{{ (week.usage.accuracy * 100)|round|int }}%</b><span>answers right this week</span></div>
+    <div class="card num"><span class="ico">💬</span><b>{{ week.patterns.taps }}</b><span>picture cards used to talk</span></div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3>{{ ui.icon('chart', 18) }} Skills</h3>
+      <p class="lead">More stars = stronger. The label shows the change this week.</p>
+      {% for s in skills if s.attempt_count > 0 %}
+        {% set change = trend.get(s.skill) %}
+        <div class="skill"><span class="emo">{{ skill_icons[s.skill] }}</span><span class="name">{{ SKILL_TITLES[s.skill][0] }}</span>
+          <span class="stars" aria-label="{{ s.stars }} of 5 stars">{% for i in range(5) %}{{ '★' if i < s.stars else '☆' }}{% endfor %}</span>
+          {% if change is none %}<span class="tag same">not played</span>
+          {% elif change >= 15 %}<span class="tag up">▲ getting better</span>
+          {% elif change <= -15 %}<span class="tag down">needs practice</span>
+          {% else %}<span class="tag same">steady</span>{% endif %}
+        </div>
+      {% else %}<p class="muted">No games played yet. Open the child screens and choose Play.</p>{% endfor %}
+    </div>
+    <div class="card ai-card">
+      <h3>{{ ui.icon('target', 18) }} What to do next</h3>
+      <p class="lead">Suggested by the app from your child's play.</p>
+      {% if week.steps %}<ol class="todo">{% for step in week.steps %}<li>{{ step }}</li>{% endfor %}</ol>
+      {% else %}<p>Let your child play a little on most days. Suggestions appear after a few games.</p>{% endif %}
+      <p class="muted" style="margin: 14px 0 0; font-size: 15px">🧠 What the AI is doing: it made the games harder {{ insights.level_ups }} times and easier {{ insights.easier }} times, so they are never too easy or too hard.</p>
+    </div>
+  </div>
+
+  {% if top_cards %}
+  <div class="card" style="margin-bottom: 16px">
+    <h3>{{ ui.icon('chat', 18) }} Words used most this week</h3>
+    <p class="lead">From the talk board.</p>
+    <div class="words">{% for c in top_cards %}<span class="word"><img src="{{ url_for('learner.symbol', name=c.image) }}" alt="">{{ c.label_en }} · {{ c.taps }}×</span>{% endfor %}</div>
+  </div>
+  {% endif %}
+
+  <div class="more">
+    <a class="btn ai sm" href="{{ url_for('parent.insights_report') }}">{{ ui.icon('report', 18) }} See the full weekly report</a>
+    <a class="btn ghost sm" href="{{ url_for('parent.data') }}">{{ ui.icon('brain', 18) }} How the AI works (for teachers)</a>
+  </div>
+{% endblock %}

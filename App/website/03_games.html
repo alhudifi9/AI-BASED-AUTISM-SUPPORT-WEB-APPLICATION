@@ -1,0 +1,61 @@
+{% extends '00_child_layout.html' %}
+{% import 'icons.html' as ui %}
+{% set nav = 'games' %}
+{% set game_icons = {'matching': '🧩', 'memory': '🃏', 'odd_one_out': '🔍', 'listen': '👂'} %}
+{% set skill_icons = {'colors': '🎨', 'shapes': '🔷', 'animals': '🐶', 'emotions': '😊', 'numbers': '🔢'} %}
+{% set skill_colors = {'colors': '#ef7d6b', 'shapes': '#2f6db0', 'animals': '#2a7a57', 'emotions': '#c98a12', 'numbers': '#5b43b0'} %}
+{% block title %}Games{% endblock %}
+{% block style %}
+<style>
+  .pick { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-radius: var(--radius-l); margin-bottom: 22px;
+          background: linear-gradient(120deg, #f3effe, #fff); box-shadow: inset 0 0 0 2px var(--ai-line), var(--shadow-s); }
+  .pick .txt { flex: 1; font-size: 21px; font-weight: 900; } .pick .txt small { display: block; font-size: 15px; color: var(--soft); font-weight: 700; }
+  .skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: clamp(14px, 1.6vw, 26px); }
+  .skill { background: var(--surface); border-radius: var(--radius-l); padding: 18px; box-shadow: var(--shadow); border-top: 6px solid var(--c); }
+  .skill h2 { margin: 0 0 10px; font-size: 24px; font-weight: 900; display: flex; align-items: center; gap: 10px; }
+  .skill h2 .sk { width: 56px; height: 56px; border-radius: 16px; font-size: 30px; }
+  .game .gm { width: 50px; height: 50px; border-radius: 14px; font-size: 28px; }
+  /* Each game: its own "journey" of stepping stones; filled = levels passed, glowing = the level the AI chose now */
+  .game { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 16px; transition: background .2s; }
+  .game:hover { background: var(--bg); }
+  .game .emo { font-size: 32px; width: 44px; text-align: center; }
+  .game .name { flex: 1; font-size: 17px; font-weight: 800; }
+  .journey { display: flex; align-items: center; }
+  .stone { width: 22px; height: 22px; border-radius: 50%; background: #eceaf3; display: grid; place-items: center; font-size: 11px; font-weight: 900; color: #fff; }
+  .stone.done { background: var(--green); }
+  .stone.now { background: var(--ai); box-shadow: 0 0 0 4px var(--ai-soft); animation: glow 2.4s ease-in-out infinite; width: 26px; height: 26px; }
+  .path { width: 10px; height: 3px; background: #eceaf3; } .path.done { background: var(--green); }
+  @keyframes glow { 50% { box-shadow: 0 0 0 8px rgba(91, 67, 176, .12); } }
+  .dots { display: none; }
+</style>
+{% endblock %}
+{% block heading %}{{ t('choose_game', lang) }}{% endblock %}
+{% block content %}
+  <div class="pick">
+    {{ ui.mascot(58, 'think') }}
+    <div class="txt"><span class="chip ai">{{ t('picked', lang) }}</span><br>{{ pick(SKILL_TITLES[next_activity.skill], lang) }}: {{ t(next_activity.activity_type, lang) }}
+      <small>{{ t('picked_sub', lang) }}</small></div>
+    <a class="btn go lg" href="{{ next_url }}">{{ t('start', lang) }}</a>
+  </div>
+
+  <div class="skills">
+    {% for skill, titles in SKILL_TITLES.items() %}
+      <div class="skill" style="--c: {{ skill_colors[skill] }}">
+        <h2>{{ ui.thumb('m_' ~ skill, 'thumb sk') }}{{ pick(titles, lang) }}</h2>
+        {% for item in menu[skill] %}
+          {# each game opens at the child's own level #}
+          {% set top = levels_of(item.activity_type) %}
+          <a class="game" href="{{ activity_url(item) }}" title="{{ t('level', lang, n=item.difficulty_level) }}">
+            {{ ui.thumb('m_' ~ item.activity_type, 'thumb gm') }}<span class="name">{{ t(item.activity_type, lang) }}</span>
+            <span class="journey" aria-label="{{ t('level', lang, n=item.difficulty_level) }}">
+              {% for i in range(1, top + 1) %}
+                {% if not loop.first %}<i class="path {{ 'done' if i <= item.difficulty_level }}"></i>{% endif %}
+                <i class="stone {{ 'done' if i < item.difficulty_level else ('now' if i == item.difficulty_level) }}">{{ '✓' if i < item.difficulty_level else (i if i == item.difficulty_level else '') }}</i>
+              {% endfor %}
+            </span>
+          </a>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

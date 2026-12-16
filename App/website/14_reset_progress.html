@@ -1,0 +1,33 @@
+{% extends '00_parent_layout.html' %}
+{% import 'icons.html' as ui %}
+{% block title %}Reset progress{% endblock %}
+{% block style %}
+<style>
+  .choice { display: flex; gap: 16px; align-items: flex-start; padding: 20px; border-radius: var(--radius); background: var(--surface);
+            box-shadow: var(--shadow-s), inset 0 0 0 2px var(--line); cursor: pointer; margin-bottom: 14px; }
+  .choice:has(input:checked) { box-shadow: var(--shadow-s), inset 0 0 0 3px var(--blue); background: var(--blue-soft); }
+  .choice.danger:has(input:checked) { box-shadow: var(--shadow-s), inset 0 0 0 3px var(--amber); background: var(--amber-soft); }
+  .choice input { width: 22px; height: 22px; margin-top: 4px; accent-color: var(--blue); }
+  .choice .ico { font-size: 36px; } .choice b { font-size: 19px; } .choice p { margin: 4px 0 0; color: var(--soft); }
+  .confirm { display: flex; gap: 12px; align-items: center; font-weight: 800; margin: 18px 0; }
+  .confirm input { width: 22px; height: 22px; accent-color: var(--amber); }
+</style>
+{% endblock %}
+{% block heading %}Reset progress{% endblock %}
+{% block lead %}Use this when a new child starts, or to begin the levels again. A copy of all data is saved first, so nothing is lost by mistake.{% endblock %}
+{% block content %}
+  <form method="post" class="card" style="max-width: 820px">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="choice"><input type="radio" name="what" value="levels" checked>
+      <span class="ico">🪜</span>
+      <span><b>Start the levels again</b>
+        <p>Every game goes back to level 1 (Very easy) and the skill stars start again. The {{ answers }} saved answers and the talk board history are kept for the reports.</p></span></label>
+    <label class="choice danger"><input type="radio" name="what" value="everything">
+      <span class="ico">🧹</span>
+      <span><b>Delete all progress</b>
+        <p>Like the first day: levels, {{ answers }} answers, {{ taps }} picture taps and all AI decisions are removed. The settings and picture cards stay.</p></span></label>
+    <label class="confirm"><input type="checkbox" name="confirm" value="yes" required> Yes, I want to reset the progress.</label>
+    <button class="btn" type="submit">{{ ui.icon('refresh', 20) }} Reset now</button>
+    <a class="btn ghost" href="{{ url_for('parent.dashboard') }}" style="margin-inline-start: 8px">Cancel</a>
+  </form>
+{% endblock %}

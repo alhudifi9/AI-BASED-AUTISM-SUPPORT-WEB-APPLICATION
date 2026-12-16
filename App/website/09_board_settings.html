@@ -1,0 +1,38 @@
+{% extends '00_parent_layout.html' %}
+{% import 'icons.html' as ui %}
+{% block title %}Board settings{% endblock %}
+{% block style %}
+<style>
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 8px; }
+  .mini { background: var(--surface); border-radius: 18px; padding: 14px 12px; text-align: center; box-shadow: var(--shadow-s), inset 0 0 0 2px var(--green-soft); }
+  .mini.off { opacity: .55; box-shadow: var(--shadow-s), inset 0 0 0 2px var(--line); }
+  .mini .pic { width: 70px; height: 70px; object-fit: contain; } .mini b { display: block; } .mini small { color: var(--soft); }
+  .mini .btn { margin-top: 10px; width: 100%; }
+  .mini.off .btn { background: var(--soft); }
+  h2 { font-size: 18px; margin: 22px 0 10px; }
+</style>
+{% endblock %}
+{% block heading %}Communication board{% endblock %}
+{% block lead %}Show or hide picture cards on the child's board. Hidden cards keep their history and are never suggested by the AI. Symbols: Tawasol (Mada, Qatar), CC BY-SA 4.0.{% endblock %}
+{% block content %}
+  {% if patterns.pairs %}
+  <div class="card ai-card" style="margin-bottom: 8px">
+    <h3>{{ ui.icon('brain', 18) }} What the board's AI has learned</h3>
+    <p class="lead">From {{ patterns.taps }} taps in {{ patterns.sentences }} messages. The AI suggests these next pictures on the child's board.</p>
+    {% for a, b, n in patterns.pairs %}<span class="chip ai" style="margin: 0 6px 6px 0">“{{ a }}” → “{{ b }}” × {{ n }}</span>{% endfor %}
+  </div>
+  {% endif %}
+  {% for key, names in CATEGORY_NAMES.items() %}
+    <h2>{{ names[0] }} / {{ names[1] }}</h2>
+    <div class="cards">
+      {% for card in cards if card.category == key %}
+        <form class="mini {{ '' if card.is_visible else 'off' }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="card_id" value="{{ card.card_id }}">
+          <img class="pic" src="{{ url_for('learner.symbol', name=card.image) }}" alt="{{ card.label_en }}"><b>{{ card.label_en }}</b><small>{{ card.label_ar }}</small>
+          <button class="btn sm {{ 'go' if card.is_visible }}" type="submit">{{ 'Shown ✓' if card.is_visible else 'Hidden' }}</button>
+        </form>
+      {% endfor %}
+    </div>
+  {% endfor %}
+{% endblock %}

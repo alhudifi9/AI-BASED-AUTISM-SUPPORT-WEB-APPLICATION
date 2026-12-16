@@ -1,0 +1,6 @@
+Picture symbols: Tawasol Symbols, (c) Mada Assistive Technology Center (Qatar), Hamad Medical Corporation and the
+University of Southampton, licensed under Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0).
+Retrieved from Global Symbols (https://globalsymbols.com, symbol set 'tawasol') on 5 November 2026.
+The images are used unchanged; symbols.csv lists the picto id and source URL of every image.
+Note: Global Symbols lists the Tawasol licence as CC BY-SA 4.0, while some Mada pages state CC BY-NC.
+This project is a non-commercial academic use, so it complies with both.

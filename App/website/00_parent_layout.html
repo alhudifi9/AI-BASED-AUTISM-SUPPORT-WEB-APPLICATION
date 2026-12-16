@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+{# ===== LAYOUT OF EVERY PARENT PAGE: sidebar, page header, messages ===== #}
+{% import 'icons.html' as ui %}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}{% endblock %} | Autism Support</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='parent.css') }}">
+  {% block style %}{% endblock %}
+</head>
+<body class="parent">
+<div class="p-layout">
+  <nav class="side" aria-label="Parent area">
+    <div class="brand">{{ ui.mascot(38) }}<span>Autism Support<small>Parent area</small></span></div>
+    {% for endpoint, label, icon_name in [('parent.dashboard', 'Overview', 'home'), ('parent.insights_report', 'Weekly report', 'report'),
+                                          ('parent.profile', 'Child settings', 'user'), ('parent.board_settings', 'Picture cards', 'grid'),
+                                          ('parent.data', 'How the AI works', 'brain')] %}
+      <a class="{{ 'on' if request.endpoint == endpoint }}" href="{{ url_for(endpoint) }}">{{ ui.icon(icon_name) }} {{ label }}</a>
+    {% endfor %}
+    <div class="sep"></div>
+    <a href="{{ url_for('learner.home') }}">{{ ui.icon('screen') }} Child screens</a>
+    <a href="{{ url_for('parent.close') }}">{{ ui.icon('lock') }} Close parent area</a>
+    <div class="who">{{ ui.icon('shield', 22) }}<span>All data and the AI stay on this computer. Nothing is sent online.<br><a href="{{ url_for('learner.credits') }}" style="text-decoration: underline">Picture credits</a></span></div>
+  </nav>
+  <main class="p-main">
+    <header class="p-head">
+      <div class="t"><h1>{% block heading %}{% endblock %}</h1><p>{% block lead %}{% endblock %}</p></div>
+      {% block actions %}{% endblock %}
+      {% if request.endpoint != 'parent.reset' %}<a class="btn ghost sm no-print" href="{{ url_for('parent.reset') }}">{{ ui.icon('refresh', 18) }} Reset progress</a>{% endif %}
+    </header>
+    {% for message in get_flashed_messages() %}<div class="toast {{ 'warn' if 'not' in message else ('ai' if 'Model' in message else '') }}">{{ message }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% block script %}{% endblock %}
+</body>
+</html>

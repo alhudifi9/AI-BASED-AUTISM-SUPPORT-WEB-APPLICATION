@@ -1,0 +1,84 @@
+{% extends '00_parent_layout.html' %}
+{% import 'charts.html' as charts %}
+{% import 'icons.html' as ui %}
+{% set band_labels = {'morning': 'Morning', 'afternoon': 'Afternoon', 'evening': 'Evening'} %}
+{% block title %}AI insights report{% endblock %}
+{% block style %}
+<style>
+  .report-head { display: flex; align-items: center; gap: 16px; padding: 22px; border-radius: var(--radius); margin-bottom: 16px; color: #fff;
+                 background: linear-gradient(120deg, #46328f, #5b43b0 60%, #2f6db0); box-shadow: var(--shadow); }
+  .report-head h2 { margin: 0; font-size: 24px; } .report-head p { margin: 4px 0 0; opacity: .9; }
+  .period a { padding: 8px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; background: var(--surface); box-shadow: inset 0 0 0 2px var(--line-2); }
+  .period a.on { background: var(--ai); color: #fff; box-shadow: none; }
+  ol.steps-list { margin: 0; padding-inline-start: 22px; line-height: 1.7; font-weight: 700; }
+  .disclaimer { font-size: 12px; color: var(--soft); margin-top: 18px; }
+</style>
+{% endblock %}
+{% block heading %}AI insights report{% endblock %}
+{% block lead %}Found automatically in the child's own data. Every finding shows how much data it is based on.{% endblock %}
+{% block actions %}
+  <div class="period no-print">
+    <a class="{{ 'on' if report.days == 7 }}" href="?days=7">Last 7 days</a>
+    <a class="{{ 'on' if report.days == 30 }}" href="?days=30">Last 30 days</a>
+  </div>
+  <button class="btn sm no-print" onclick="window.print()">{{ ui.icon('print', 18) }} Print / save as PDF</button>
+{% endblock %}
+{% block content %}
+  <div class="report-head">
+    {{ ui.mascot(64, 'happy') }}
+    <div><h2>The last {{ report.days }} days</h2>
+      <p>{{ report.usage.answers }} answers on {{ report.usage.days }} day(s) · {{ report.patterns.taps }} picture taps · report made {{ today.isoformat() }}</p></div>
+  </div>
+
+  {% if not report.enough %}<div class="toast warn">There is not much data in this period yet ({{ report.usage.answers }} answers), so some findings are missing. Play a few more days for a fuller report.</div>{% endif %}
+
+  <div class="grid g2">
+    <div class="card ai-card">
+      <h3>{{ ui.icon('spark', 18) }} Key findings</h3>
+      {% for f in report.findings %}<div class="insight"><span class="ico">{{ f.icon }}</span><div><b>{{ f.text }}</b><p>Based on {{ f.basis }}</p></div></div>
+      {% else %}<p class="muted">No findings yet for this period.</p>{% endfor %}
+    </div>
+    <div class="card">
+      <h3>{{ ui.icon('target', 18) }} Suggested next steps</h3>
+      <p class="lead">Made from the findings with simple rules, so each one can be explained.</p>
+      <ol class="steps-list">{% for step in report.steps %}<li>{{ step }}</li>{% endfor %}</ol>
+    </div>
+  </div>
+
+  <div class="grid g3">
+    <div class="card">
+      <h3>{{ ui.icon('chart', 18) }} Skills this period</h3>
+      <p class="lead">Change in the skill rating (points).</p>
+      {% set top = (report.trends|map(attribute='change')|map('abs')|max) if report.trends else 1 %}
+      {% for t in report.trends %}
+        <div class="hbar"><span>{{ SKILL_TITLES[t.skill][0] }}</span><div class="track"><div class="fill" style="width: {{ ((t.change|abs) / (top or 1) * 100)|round }}%; background: {{ 'var(--green)' if t.change >= 0 else 'var(--amber)' }}"></div></div><b>{{ '%+d'|format(t.change) }}</b></div>
+      {% else %}<p class="muted">No answers in this period.</p>{% endfor %}
+    </div>
+    <div class="card">
+      <h3>{{ ui.icon('clock', 18) }} Time of day</h3>
+      <p class="lead">Share of correct answers (at least 8 answers needed).</p>
+      {% for b in report.timing.table %}
+        <div class="hbar"><span>{{ band_labels[b.band] }}</span><div class="track"><div class="fill" style="width: {{ ((b.accuracy or 0) * 100)|round if b.answers >= 8 else 0 }}%; background: var(--blue)"></div></div>
+          <b>{{ ((b.accuracy * 100)|round|int ~ '%') if b.answers >= 8 else '–' }}</b></div>
+        <p class="muted" style="font-size: 12px; margin: 0 0 4px">{{ b.answers }} answers</p>
+      {% endfor %}
+    </div>
+    <div class="card">
+      <h3>{{ ui.icon('brain', 18) }} AI decisions</h3>
+      <p class="lead">How the AI adapted the games (all time).</p>
+      {% set s = report.summary %}{% set top = [s.level_ups, s.easier, s.same, 1]|max %}
+      {{ charts.hbars([('Level up', s.level_ups, s.level_ups), ('Same level', s.same, s.same), ('Easier', s.easier, s.easier)], top, '#5b43b0') }}
+      <p class="muted" style="font-size: 13px">Breaks suggested: {{ report.usage.breaks.values()|sum }} · average answer time {{ report.usage.avg_seconds }} s</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>{{ ui.icon('chat', 18) }} Communication: which needs come when</h3>
+    <p class="lead">The most used picture cards by time of day (darker = more often), and the child's most common messages.</p>
+    {% if report.patterns.by_band %}
+      {{ charts.heatmap(report.patterns.by_band, report.patterns.bands|map('capitalize')|list, report.patterns.band_top) }}
+      <p style="margin: 14px 0 0">{% for a, b, n in report.patterns.pairs %}<span class="chip ai" style="margin: 0 6px 6px 0">“{{ a }} → {{ b }}” × {{ n }}</span>{% endfor %}</p>
+    {% else %}<p class="muted">No picture cards tapped yet.</p>{% endif %}
+  </div>
+  <p class="disclaimer">This report is made on this computer from the child's game answers and picture taps. It supports, and does not replace, the advice of the child's teacher or therapist.</p>
+{% endblock %}

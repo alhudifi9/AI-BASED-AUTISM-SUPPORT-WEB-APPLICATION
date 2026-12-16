@@ -1,0 +1,123 @@
+{% extends '00_child_layout.html' %}
+{% set nav = 'talk' %}
+{% set colors = {'core': '#1f2a44', 'needs': '#2f6db0', 'feelings': '#c98a12', 'people': '#2a7a57', 'activities': '#5b43b0'} %}
+{% set cat_icons = {'core': '⭐', 'needs': '🙋', 'feelings': '😊', 'people': '👪', 'activities': '⚽'} %}
+{% block title %}Communication board{% endblock %}
+{% block style %}
+<style>
+  .sentence { display: flex; gap: 12px; align-items: center; background: var(--surface); border-radius: var(--radius-l); padding: 12px; box-shadow: var(--shadow); margin-bottom: 14px; }
+  .strip { flex: 1; min-height: 92px; display: flex; gap: 10px; align-items: center; overflow-x: auto; padding: 4px; }
+  .slot { min-width: 88px; height: 82px; border-radius: 16px; background: var(--bg); display: flex; flex-direction: column; align-items: center;
+          justify-content: center; animation: pop .35s var(--ease); }
+  .slot img { width: 48px; height: 48px; object-fit: contain; } .slot small { font-size: 14px; font-weight: 800; }
+  .slot.empty { border: 2px dashed var(--line-2); background: transparent; animation: none; }
+  /* The AI's guess of the next picture (violet = AI) */
+  .suggest { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 20px; background: var(--ai-soft);
+             box-shadow: inset 0 0 0 2px var(--ai-line); margin-bottom: 16px; min-height: 76px; overflow-x: auto; }
+  .suggest .lbl { font-weight: 900; color: var(--ai); white-space: nowrap; font-size: 15px; }
+  .sug { display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border: 0; border-radius: 14px; background: var(--surface); cursor: pointer;
+         box-shadow: var(--shadow-s); font: 800 16px var(--font); color: var(--ink); white-space: nowrap; animation: pop .35s var(--ease); }
+  .sug img { width: 44px; height: 44px; object-fit: contain; }
+  .sug small { display: block; font-size: 11px; font-weight: 700; color: var(--ai); }
+  .sug span { text-align: start; }
+  .cats { display: flex; gap: 10px; margin-bottom: 14px; overflow-x: auto; padding: 2px; }
+  .cat { display: flex; align-items: center; gap: 8px; padding: 12px 18px; border: 0; border-radius: 16px; background: var(--surface); font: 800 18px var(--font);
+         cursor: pointer; color: var(--ink); box-shadow: var(--shadow-s); white-space: nowrap; }
+  .cat.on { background: var(--c); color: #fff; box-shadow: 0 6px 16px rgba(31, 42, 68, .18); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(clamp(150px, 13vw, 230px), 1fr)); gap: clamp(12px, 1.4vw, 22px); }
+  .card { position: relative; border: 0; background: var(--surface); border-radius: 22px; height: 156px; display: flex; flex-direction: column; align-items: center;
+          justify-content: center; gap: 6px; cursor: pointer; box-shadow: var(--shadow-s), inset 0 -6px 0 var(--c); height: clamp(150px, 28vh, 330px); transition: transform .2s var(--ease); font-family: var(--font); color: var(--ink); }
+  .card:hover { transform: translateY(-3px); }
+  .card .pic.photo { border-radius: 16px; object-fit: cover; }
+  .card .pic { width: clamp(76px, 9vw, 180px); height: clamp(76px, 18vh, 180px); object-fit: contain; } .card b { font-size: clamp(18px, 1.4vw, 24px); font-weight: 800; }
+  .card.tapped { box-shadow: 0 0 0 4px var(--blue), inset 0 -6px 0 var(--c); transform: scale(.96); }
+  .credit { margin-top: 18px; font-size: 12px; color: var(--soft); }
+  @media (max-width: 720px) { .sentence { flex-wrap: wrap; } .strip { flex-basis: 100%; } .sentence .btn { flex: 1; } .cards { grid-template-columns: repeat(2, 1fr); } }
+</style>
+{% endblock %}
+{% block heading %}{{ t('talk', lang) }}{% endblock %}
+{% block head_end %}<span style="min-width: 70px"></span>{% endblock %}
+{% block content %}
+  <div class="sentence">
+    <div class="strip" id="strip"><div class="slot empty"></div><div class="slot empty"></div><div class="slot empty"></div></div>
+    <button class="btn lg" id="speak">{{ t('speak', lang) }}</button>
+    <button class="btn ghost lg" id="clear">{{ t('clear', lang) }}</button>
+  </div>
+
+  <!-- AI: the pictures this child usually needs next (learned from the child's own taps) -->
+  <div class="suggest" id="suggest" aria-live="polite"><span class="lbl">🧠 {{ t('ai_suggests', lang) }}</span><span id="sug-list" style="display: contents"></span></div>
+
+  <div class="cats">
+    {% for key, names in CATEGORY_NAMES.items() %}
+      <button class="cat {{ 'on' if loop.first }}" data-cat="{{ key }}" style="--c: {{ colors[key] }}">{{ cat_icons[key] }} {{ pick(names, lang) }}</button>
+    {% endfor %}
+  </div>
+  <div class="cards">
+    {% for card in cards %}
+      <button class="card" data-id="{{ card.card_id }}" data-cat="{{ card.category }}" style="--c: {{ colors[card.category] }}"
+              data-label="{{ card.label_ar if lang == 'ar' else card.label_en }}" data-img="{{ card.pic }}"
+              data-audio="{{ url_for('learner.audio', name='board_' ~ card.image.rsplit('.', 1)[0] ~ '.wav') }}">
+        <img class="pic {{ 'photo' if '/photos/' in card.pic }}" src="{{ card.pic }}" alt="{{ card.label_en }}"><b>{{ card.label_ar if lang == 'ar' else card.label_en }}</b>
+      </button>
+    {% endfor %}
+  </div>
+  <p class="credit">Picture symbols: Tawasol Symbols (Mada, Qatar), CC BY-SA 4.0. <a href="{{ url_for('learner.credits') }}" style="text-decoration: underline">Photo credits</a>.</p>
+{% endblock %}
+
+{% block script %}
+<!-- ===== SCRIPT: build the message, save each tap, show the AI's next-picture guesses, speak the message ===== -->
+<script>
+  const strip = document.getElementById("strip");
+  const cardsById = Object.fromEntries([...document.querySelectorAll(".card")].map(c => [c.dataset.id, c]));
+  let chosen = [];
+
+  function showCategory(category) {
+    document.querySelectorAll(".cat").forEach(b => b.classList.toggle("on", b.dataset.cat === category));
+    document.querySelectorAll(".card").forEach(c => c.style.display = c.dataset.cat === category ? "" : "none");
+  }
+  function drawStrip() {
+    strip.replaceChildren();
+    chosen.forEach(c => {
+      const slot = document.createElement("div"), img = document.createElement("img"), label = document.createElement("small");
+      slot.className = "slot"; img.src = c.img; img.alt = ""; label.textContent = c.label;
+      slot.append(img, label); strip.append(slot);
+    });
+    if (!chosen.length) strip.innerHTML = '<div class="slot empty"></div><div class="slot empty"></div><div class="slot empty"></div>';
+  }
+  // Suggestions come from the server as card ids; the picture and word are taken from the card on this page
+  function drawSuggestions(list) {
+    const box = document.getElementById("sug-list");
+    box.replaceChildren();
+    list.filter(s => cardsById[s.card_id]).forEach(s => {
+      const card = cardsById[s.card_id], button = document.createElement("button"), img = document.createElement("img");
+      const words = document.createElement("span"), why = document.createElement("small");
+      button.className = "sug"; img.src = card.dataset.img; img.alt = "";
+      words.textContent = card.dataset.label; why.textContent = s.why; words.append(why);
+      button.append(img, words);
+      button.addEventListener("click", () => tap(card));
+      box.append(button);
+    });
+  }
+  async function tap(card) {
+    chosen.push({ img: card.dataset.img, label: card.dataset.label, audio: card.dataset.audio });
+    drawStrip();
+    APP.say(card.dataset.label, [card.dataset.audio]);        // each card is spoken when tapped
+    card.classList.add("tapped");
+    setTimeout(() => card.classList.remove("tapped"), 350);
+    try {
+      const reply = await APP.post("{{ url_for('learner.board_tap') }}", { card_id: Number(card.dataset.id) });
+      drawSuggestions(reply.suggestions || []);
+    } catch (error) { console.error("The tap was not saved:", error); }
+  }
+
+  document.querySelectorAll(".cat").forEach(b => b.addEventListener("click", () => showCategory(b.dataset.cat)));
+  document.querySelectorAll(".card").forEach(card => card.addEventListener("click", () => tap(card)));
+  document.getElementById("speak").addEventListener("click", () => APP.say(chosen.map(c => c.label).join(" "), chosen.map(c => c.audio)));
+  document.getElementById("clear").addEventListener("click", async () => {
+    chosen = []; drawStrip();
+    drawSuggestions({{ suggestions|tojson }});
+  });
+  showCategory("core");
+  drawSuggestions({{ suggestions|tojson }});
+</script>
+{% endblock %}

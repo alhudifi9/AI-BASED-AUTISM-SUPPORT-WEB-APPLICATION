@@ -1,0 +1,162 @@
+{% extends '00_parent_layout.html' %}
+{% import 'charts.html' as charts %}
+{% import 'icons.html' as ui %}
+{% set reasons = {'level_up': ('up', '↑ Level up'), 'easier': ('down', '↓ Easier'), 'same': ('same', '= Same level'), 'start': ('start', '★ First pick'), 'after_break': ('start', '☾ After break')} %}
+{% block title %}How the AI works{% endblock %}
+{% block heading %}How the AI works{% endblock %}
+{% block lead %}Two AI layers choose every next activity. This page shows the evidence that they work, measured on real student answers.{% endblock %}
+{% block actions %}
+  <form method="post" action="{{ url_for('parent.retrain') }}" class="no-print">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn ai sm" type="submit">{{ ui.icon('refresh', 18) }} Retrain model</button>
+  </form>
+{% endblock %}
+{% block content %}
+  <!-- 1. The pipeline, from one answer to the next level -->
+  <div class="card" style="margin-bottom: 16px">
+    <h3>{{ ui.icon('spark', 18) }} From one answer to the next level</h3>
+    <p class="lead">What happens in under 50 ms after the child taps a picture.</p>
+    <div class="steps">
+      <div class="step"><span class="n">👆</span><b>1. Answer</b>right or wrong, time, hints</div><span class="arrow">→</span>
+      <div class="step"><span class="n">⚖️</span><b>2. Elo rating</b>skill and question difficulty are updated (layer 1)</div><span class="arrow">→</span>
+      <div class="step"><span class="n">🔢</span><b>3. 11 inputs</b>rating gap, last 5 answers, speed, hints, time…</div><span class="arrow">→</span>
+      <div class="step ai"><span class="n">🧠</span><b>4. Trained model</b>gradient boosting predicts the chance of success (layer 2)</div><span class="arrow">→</span>
+      <div class="step"><span class="n">🪜</span><b>5. Level rule</b>3 right + ≥60% → up · 2 wrong → easier · else stay near 75%</div>
+    </div>
+  </div>
+
+  {% if report %}
+  <div class="grid g3">
+    <!-- 2. Better than the simple method? -->
+    <div class="card">
+      <h3>Is the AI better than Elo alone?</h3>
+      <p class="lead">5-fold test on {{ '{:,}'.format(report.rows) }} answers from {{ '{:,}'.format(report.learners) }} learners it had not seen.</p>
+      {% for name, key, better, note in [('AUC', 'auc', 'high', 'tells right from wrong answers'), ('Log loss', 'log_loss', 'low', 'how wrong the chances are'), ('Brier score', 'brier', 'low', 'average squared error')] %}
+        {% set m, e = report[key], report['baseline_' ~ key] %}{% set top = [m, e]|max %}
+        <div style="margin: 10px 0 4px; font-weight: 800">{{ name }} <span class="muted" style="font-weight: 600; font-size: 13px">({{ 'higher' if better == 'high' else 'lower' }} is better: {{ note }})</span></div>
+        <div class="hbar"><span>Trained model</span><div class="track"><div class="fill" style="width: {{ (m / top * 100)|round(1) }}%; background: var(--ai)"></div></div><b>{{ '%.3f'|format(m) }}</b></div>
+        <div class="hbar"><span>Elo only</span><div class="track"><div class="fill" style="width: {{ (e / top * 100)|round(1) }}%; background: #9aa3b8"></div></div><b>{{ '%.3f'|format(e) }}</b></div>
+      {% endfor %}
+      {% set gain = ((report.auc - report.baseline_auc) / report.baseline_auc * 100)|round(1) %}
+      <div class="toast ai" style="margin: 14px 0 0">The model is {{ gain }}% better on AUC{{ ' and is in use' if active }}.</div>
+    </div>
+    <!-- 3. Can the percentages be trusted? -->
+    <div class="card">
+      <h3>Can we trust its percentages?</h3>
+      <p class="lead">When the AI says 75%, about 75% should really be correct (dashed line). Violet band = where the AI aims.</p>
+      {{ charts.square_chart({'Trained model': report.calibration.model, 'Elo only': report.calibration.elo}, {'Trained model': '#5b43b0', 'Elo only': '#9aa3b8'},
+                             'Predicted chance', 'Really correct', band=(0.70, 0.85), label='Calibration chart') }}
+      <div class="legend"><span><i style="background: #5b43b0"></i>Trained model</span><span><i style="background: #9aa3b8"></i>Elo only</span></div>
+      <p class="muted" style="font-size: 13px; margin: 8px 0 0">In the 70–85% band, {{ '%.1f'|format(report.band_success * 100) }}% of {{ '{:,}'.format(report.band_rows) }} answers were really correct.</p>
+    </div>
+    <!-- 4. ROC curve -->
+    <div class="card">
+      <h3>ROC curve</h3>
+      <p class="lead">The higher and further left, the better. The area under the curve is the AUC.</p>
+      {{ charts.square_chart({'Trained model': report.roc.model, 'Elo only': report.roc.elo}, {'Trained model': '#5b43b0', 'Elo only': '#9aa3b8'},
+                             'False alarms', 'Correctly found', label='ROC curve') }}
+      <div class="legend"><span><i style="background: #5b43b0"></i>Model AUC {{ '%.3f'|format(report.auc) }}</span><span><i style="background: #9aa3b8"></i>Elo AUC {{ '%.3f'|format(report.baseline_auc) }}</span></div>
+    </div>
+  </div>
+
+  <div class="grid g12">
+    <!-- 5. What the model pays attention to -->
+    <div class="card">
+      <h3>{{ ui.icon('target', 18) }} What the AI pays attention to</h3>
+      <p class="lead">How much worse the AI gets when one input is hidden (shuffled). Longer bar = more important.</p>
+      {% set top = report.importance[0][1] if report.importance else 1 %}
+      {% for name, drop in report.importance %}
+        <div class="hbar"><span>{{ name }}</span><div class="track"><div class="fill" style="width: {{ (drop / (top or 1) * 100)|round(1) }}%; background: var(--ai)"></div></div><b>{{ '%.3f'|format(drop) }}</b></div>
+      {% endfor %}
+      <p class="muted" style="font-size: 13px; margin: 10px 0 0">Time of day, game and skill score 0 here because the public training answers do not record them;
+        they start to count as the child's own answers are added at each retrain. "Elo chance" adds nothing beyond "Skill minus difficulty", which already holds the same information.</p>
+    </div>
+  {% else %}
+  <div class="grid g12">
+    <div class="card ai-card"><h3>{{ ui.icon('brain', 18) }} Retrain to see the evidence</h3>
+      <p>The charts (calibration, ROC curve, what the AI pays attention to) are made when the model is trained. Press <b>Retrain model</b> above; it takes about a minute.</p></div>
+  {% endif %}
+    <!-- 6. Try it -->
+    <div class="card ai-card">
+      <h3>{{ ui.icon('spark', 18) }} Try the AI</h3>
+      <p class="lead">Ask what chance the child has right now. Nothing is saved.</p>
+      <form id="whatif" class="grid g3" style="margin: 0">
+        <select name="skill" aria-label="Skill">{% for s, titles in SKILL_TITLES.items() %}<option value="{{ s }}">{{ titles[0] }}</option>{% endfor %}</select>
+        <select name="game" aria-label="Game">{% for g in games %}<option value="{{ g }}">{{ g.replace('_', ' ')|capitalize }}</option>{% endfor %}</select>
+        <select name="level" aria-label="Level">{% for n in range(1, 7) %}<option value="{{ n }}">Level {{ n }}</option>{% endfor %}</select>
+      </form>
+      <div style="display: flex; align-items: center; gap: 18px; margin-top: 16px">
+        <div id="gauge">{{ charts.gauge(0, 110, text='?') }}</div>
+        <div id="whatif-text" style="flex: 1; font-weight: 700">Choose a skill, game and level.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Live decision log -->
+  <div class="card" style="margin-bottom: 16px">
+    <h3>{{ ui.icon('clock', 18) }} Live decision log</h3>
+    <p class="lead">The latest decisions, with the chance from the trained model and from Elo alone.</p>
+    <table class="tbl">
+      <tr><th>Decision</th><th>Next activity</th><th>Trained model</th><th>Elo only</th><th>Used</th><th>Time</th></tr>
+      {% for r in decisions %}{% set kind, label = reasons.get(r.reason, ('same', r.reason)) %}
+        <tr><td><span class="dot {{ kind }}" style="display: inline-grid; width: auto; padding: 0 8px; height: 26px">{{ label }}</span></td>
+          <td>{{ SKILL_TITLES[r.skill][0] }} · {{ r.activity_type.replace('_', ' ') }} · level {{ r.difficulty_level }}</td>
+          <td><span class="chip ai">{{ (r.predicted_p * 100)|round|int }}%</span></td>
+          <td class="muted">{{ ((r.elo_p * 100)|round|int ~ '%') if r.elo_p is not none else '–' }}</td>
+          <td>{{ 'model' if r.method == 'model' else 'Elo' }}</td><td class="muted">{{ r.created_at[5:16] }}</td></tr>
+      {% else %}<tr><td colspan="6" class="muted">No decisions yet: play a game on the child screens.</td></tr>{% endfor %}
+    </table>
+  </div>
+
+  <div class="grid g12">
+    <div class="card">
+      <h3>{{ ui.icon('download', 18) }} Activity dataset</h3>
+      <div class="kv" style="margin-top: 10px">
+        <span>Answers from the learner</span><b>{{ counts.attempts }}</b>
+        <span>Real student answers (ASSISTments)</span><b>{{ '{:,}'.format(real_rows) }}</b>
+        <span>Simulated answers (pipeline tests)</span><b>{{ '{:,}'.format(synthetic_rows) }}</b>
+        <span>Picture cards tapped</span><b>{{ counts.communication_log }}</b>
+        <span>Recommendations made</span><b>{{ counts.recommendations }}</b>
+        <span>Last daily backup</span><b>{{ backup }}</b>
+      </div>
+      <a class="btn sm" style="margin-top: 16px" href="{{ url_for('parent.export_csv') }}">{{ ui.icon('download', 18) }} Export dataset (CSV)</a>
+    </div>
+    <div class="card">
+      <h3>Model versions</h3>
+      <p class="lead">A new model is switched on only if it beats Elo on both AUC and log loss.</p>
+      <table class="tbl">
+        <tr><th>Version</th><th>Rows</th><th>AUC (Elo)</th><th>Log loss (Elo)</th><th>70–85% band</th><th>Status</th></tr>
+        {% for m in models %}
+          <tr><td><b>v{{ m.model_id }}</b><br><span class="muted" style="font-size: 12px">{{ m.trained_at[:16] }}</span></td><td>{{ '{:,}'.format(m.rows_used) }}</td>
+            <td>{{ '%.3f'|format(m.auc) }} <span class="muted">({{ '%.3f'|format(m.baseline_auc) }})</span></td>
+            <td>{{ '%.3f'|format(m.log_loss) }} <span class="muted">({{ '%.3f'|format(m.baseline_log_loss) }})</span></td>
+            <td>{{ '%.1f'|format(m.band_success * 100) }}%</td>
+            <td>{% if m.is_active %}<span class="chip ok">In use</span>{% else %}<span class="chip">Saved</span>{% endif %}</td></tr>
+        {% else %}<tr><td colspan="6">No model trained yet: recommendations use the Elo rating alone.</td></tr>{% endfor %}
+      </table>
+    </div>
+  </div>
+{% endblock %}
+
+{% block script %}
+<script>
+  // "Try the AI": ask the server for the predicted chance (the same prediction the games use)
+  const form = document.getElementById("whatif"), csrf = document.querySelector('meta[name="csrf-token"]').content;
+  async function ask() {
+    const data = Object.fromEntries(new FormData(form));
+    form.level.querySelectorAll("option").forEach(o => o.disabled = data.game === "memory" && Number(o.value) > 4);
+    if (data.game === "memory" && Number(data.level) > 4) { form.level.value = "4"; data.level = "4"; }
+    const reply = await fetch("{{ url_for('parent.what_if') }}", { method: "POST", body: JSON.stringify(data),
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf } }).then(r => r.json());
+    if (reply.error) { document.getElementById("whatif-text").textContent = reply.error; return; }
+    const p = Math.round(reply.chance * 100), circle = document.querySelectorAll("#gauge circle")[1];
+    circle.setAttribute("stroke-dasharray", `${(2 * Math.PI * 34 * reply.chance).toFixed(1)} 213.6`);
+    document.querySelector("#gauge text").textContent = p + "%";
+    const advice = p > 85 ? "Too easy: the AI would move up." : p < 70 ? "Hard: the AI would choose an easier level." : "Just right: inside the 70–85% band the AI aims for.";
+    document.getElementById("whatif-text").innerHTML = "";
+    document.getElementById("whatif-text").append(`${reply.method === "model" ? "Trained model" : "Elo"}: ${p}% chance of success (Elo alone: ${Math.round(reply.elo * 100)}%). ${advice}`);
+  }
+  form.addEventListener("change", ask);
+  ask();
+</script>
+{% endblock %}

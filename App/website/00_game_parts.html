@@ -1,0 +1,76 @@
+{# ===== PARTS SHARED BY EVERY GAME: progress header, AI coach feedback bar, break screen ===== #}
+{% import 'icons.html' as ui %}
+
+{# One game picture: the real photo, or its emoji when the photo is missing #}
+{% macro pic(name) -%}
+{% set p = picture(name) %}{% if p.photo %}<img class="photo" src="{{ url_for('learner.photo', name=p.photo) }}" alt="{{ p.alt }}" draggable="false">{% else %}<span class="emo">{{ p.emoji }}</span>{% endif %}
+{%- endmacro %}
+
+{# The level the AI chose (dots), and three circles that fill with each right answer: 3 in a row = next level #}
+{% macro progress(activity, levels, streak, lang) -%}
+{% set lv = activity.difficulty_level %}
+{# the name: memory has 4 levels, so its names are spread over the same scale (1, 3, 5, 6) #}
+{% set word = 'lv_' ~ ((lv if levels == 6 else [1, 3, 5, 6][lv - 1]) if levels in (4, 6) else lv) %}
+<div class="progress">
+  <span class="difficulty" id="level" aria-label="{{ t('level_of', lang, n=lv, top=levels) }}">
+    <span class="meter" aria-hidden="true">{% for i in range(1, levels + 1) %}<i class="b{{ ((i - 1) * 5 // (levels - 1)) + 1 }} {{ 'on' if i <= lv }} {{ 'now' if i == lv }}" style="height: {{ 12 + (i - 1) * 34 // (levels - 1) }}px"></i>{% endfor %}</span>
+    <span class="words"><b>{{ t(word, lang) }}</b><small>{{ t('level_of', lang, n=lv, top=levels) }}</small></span>
+  </span>
+  <span class="streak" id="streak">
+    {% if activity.difficulty_level < levels %}{{ t('next_level', lang) }}:
+      {% for i in range(3) %}<i class="{{ 'on' if i < streak }}">{{ '⭐' if i < streak else '' }}</i>{% endfor %}
+    {% else %}{{ t('top_level', lang) }} 🏆{% endif %}
+  </span>
+</div>
+{%- endmacro %}
+
+{# After an answer: praise + what the AI decided, said by the mascot #}
+{% macro feedback(lang, praise='') -%}
+<div class="feedback" id="feedback" role="status">
+  <span id="coach-happy">{{ ui.mascot(64, 'cheer') }}</span><span id="coach-calm" hidden>{{ ui.mascot(64, 'think') }}</span>
+  <span class="words"><span class="praise" id="praise">{{ praise }}</span><span class="coach"><span class="bubble" id="ai-text"></span></span></span>
+  <button class="btn go lg" id="next">{{ t('next', lang) }}</button>
+</div>
+{%- endmacro %}
+
+{# Break suggestion from the AI's break rule: a calm full-screen pause with a breathing circle #}
+{% macro break_screen(lang) -%}
+<div class="overlay" id="break">
+  <div class="modal">
+    <div class="breathe"></div>
+    <h3>{{ t('break_title', lang) }}</h3><p>{{ t('break_text', lang) }}</p>
+    <div class="choices">
+      <a class="btn go" href="{{ url_for('learner.home') }}">{{ t('break_rest', lang) }}</a>
+      <a class="btn ghost" href="{{ url_for('learner.easier') }}">{{ t('break_easy', lang) }}</a>
+      <button class="btn ghost" id="keep">{{ t('break_keep', lang) }}</button>
+    </div>
+  </div>
+</div>
+{%- endmacro %}
+
+{# Shared script: show the AI's reply (streak circles, coach bubble, confetti on level-up, break screen) #}
+{% macro reply_script() -%}
+<script>
+  let nextUrl = "";
+  function showReply(reply, praiseText) {
+    nextUrl = reply.next_url;
+    document.getElementById("stars").textContent = "★".repeat(Math.min(reply.stars_today, 5));
+    const circles = [...document.querySelectorAll("#streak i")];
+    circles.forEach((c, i) => { const on = reply.ai_reason === "level_up" || i < reply.streak;
+                                c.classList.toggle("on", on); c.textContent = on ? "⭐" : ""; });
+    const box = document.getElementById("feedback");
+    box.classList.toggle("gentle", !reply.correct);
+    document.getElementById("praise").textContent = praiseText;
+    document.getElementById("coach-happy").hidden = !reply.correct;      // happy helper, or a calm "let's look" helper
+    document.getElementById("coach-calm").hidden = reply.correct;
+    if (reply.correct) APP.replay(document.querySelector("#coach-happy .mascot"), "bounce");
+    document.getElementById("ai-text").textContent = reply.ai_text;           // what the AI decided, and why
+    box.style.display = "flex";
+    if (reply.correct) APP.chime(reply.ai_reason === "level_up");
+    if (reply.ai_reason === "level_up") { APP.confetti(); APP.replay(document.getElementById("level"), "pop"); }
+    if (reply.break_reason) document.getElementById("break").style.display = "grid";
+  }
+  document.getElementById("next").addEventListener("click", () => location.href = nextUrl);
+  document.getElementById("keep").addEventListener("click", () => location.href = nextUrl);
+</script>
+{%- endmacro %}

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+{% import 'icons.html' as ui %}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parent area | Autism Support</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='parent.css') }}">
+  <style>
+    body { display: grid; place-items: center; padding: 16px; background: linear-gradient(140deg, #1f2a44, #2a3760 55%, #46328f); }
+    .box { width: min(440px, calc(100vw - 32px)); text-align: center; padding: 34px 30px; border-radius: var(--radius-l); }
+    .lock { width: 64px; height: 64px; margin: 0 auto; border-radius: 20px; background: var(--blue-soft); color: var(--blue); display: grid; place-items: center; }
+    h1 { font-size: 26px; margin: 14px 0 4px; } .sub { color: var(--soft); margin: 0 0 18px; }
+    input[type=password] { text-align: center; font-size: 26px; font-weight: 800; direction: ltr; letter-spacing: 4px; }
+    .btn { width: 100%; margin-top: 18px; }
+    .back { display: inline-block; margin-top: 18px; color: var(--blue); font-weight: 700; }
+    .note { font-size: 13px; color: var(--soft); margin: 16px 0 0; }
+  </style>
+</head>
+<body>
+<!-- One easy parent password, no accounts: the application runs on the family's own computer -->
+<form class="card box" method="post">
+  <div class="lock">{{ ui.icon('lock', 30) }}</div>
+  <h1>Parent area</h1>
+  <p class="sub">وليّ الأمر · Type the parent password</p>
+  {% for message in get_flashed_messages() %}<div class="toast warn">{{ message }}</div>{% endfor %}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="password" name="password" autocomplete="off" required autofocus aria-label="Parent password" placeholder="••••••">
+  <button class="btn lg" type="submit">Open the parent area</button>
+  <a class="back" href="{{ url_for('learner.home') }}">← Back to the child's screens</a>
+  <p class="note">The password only stops a child from changing the settings by accident. It is shown when the application starts.</p>
+</form>
+<!-- The parent area opens by itself as soon as the right password is typed (no need to press the button) -->
+<script>
+  const form = document.querySelector("form"), field = form.querySelector('input[name="password"]');
+  let timer = null;
+  field.addEventListener("input", () => {
+    clearTimeout(timer);
+    if (field.value.trim().length < 3) return;
+    timer = setTimeout(async () => {
+      try {
+        const reply = await fetch(location.href, { method: "POST", body: new FormData(form), headers: { "X-Live-Check": "1" } })
+          .then(r => r.json());
+        if (reply.ok) location.href = reply.next;
+      } catch (error) { console.error("Could not check the password:", error); }   // the button still works
+    }, 250);
+  });
+</script>
+</body>
+</html>

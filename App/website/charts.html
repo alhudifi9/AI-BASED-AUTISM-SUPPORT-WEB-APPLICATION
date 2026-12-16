@@ -1,0 +1,75 @@
+{# ===== CHARTS: drawn on the server as inline SVG (no chart library, works without internet) ===== #}
+
+{# One line per series. series = {name: [values]}, colors = {name: color} #}
+{% macro line_chart(series, colors, y_min, y_max, ticks, w=640, h=220, label='Chart') -%}
+<svg viewBox="-44 -12 {{ w + 90 }} {{ h + 30 }}" width="100%" role="img" aria-label="{{ label }}">
+  {% for v in ticks %}{% set y = h - (v - y_min) / (y_max - y_min) * h %}
+    <line x1="0" x2="{{ w }}" y1="{{ y }}" y2="{{ y }}" stroke="#e5e1ee" stroke-dasharray="{{ '0' if loop.first else '4 4' }}"/>
+    <text x="-10" y="{{ y + 4 }}" font-size="11" text-anchor="end" fill="#56607a">{{ v }}</text>{% endfor %}
+  {% for name, values in series.items() if values|length > 1 %}
+    {% set step = w / (values|length - 1) %}
+    <polyline fill="none" stroke="{{ colors[name] }}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"
+      points="{% for v in values %}{{ (loop.index0 * step)|round(1) }},{{ (h - ([[v, y_min]|max, y_max]|min - y_min) / (y_max - y_min) * h)|round(1) }} {% endfor %}"/>
+    {% set last = [[values[-1], y_min]|max, y_max]|min %}
+    <circle cx="{{ w }}" cy="{{ h - (last - y_min) / (y_max - y_min) * h }}" r="5" fill="{{ colors[name] }}" stroke="#fff" stroke-width="2">
+      <title>{{ name }}: {{ values[-1]|round|int }}</title></circle>
+    <text x="{{ w + 10 }}" y="{{ h - (last - y_min) / (y_max - y_min) * h + 4 }}" font-size="12" font-weight="700" fill="{{ colors[name] }}">{{ values[-1]|round|int }}</text>
+  {% endfor %}
+</svg>
+{%- endmacro %}
+
+{# A tiny trend line for KPI tiles #}
+{% macro sparkline(values, color='#2f6db0', w=90, h=30) -%}
+{% if values|length > 1 %}{% set top = [values|max, 1]|max %}{% set step = w / (values|length - 1) %}
+<svg class="spark" width="{{ w }}" height="{{ h }}" viewBox="0 0 {{ w }} {{ h }}" aria-hidden="true">
+  <polyline fill="none" stroke="{{ color }}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity=".8"
+    points="{% for v in values %}{{ (loop.index0 * step)|round(1) }},{{ (h - 3 - v / top * (h - 6))|round(1) }} {% endfor %}"/>
+</svg>{% endif %}
+{%- endmacro %}
+
+{# The chance of success as a ring (0..1) #}
+{% macro gauge(p, size=84, color='#5b43b0', text='') -%}
+{% set r = 34 %}{% set c = 2 * 3.14159 * r %}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 84 84" role="img" aria-label="{{ (p * 100)|round|int }}%">
+  <circle cx="42" cy="42" r="{{ r }}" fill="none" stroke="#e9e4fb" stroke-width="9"/>
+  <circle cx="42" cy="42" r="{{ r }}" fill="none" stroke="{{ color }}" stroke-width="9" stroke-linecap="round"
+          stroke-dasharray="{{ (c * p)|round(1) }} {{ c|round(1) }}" transform="rotate(-90 42 42)"/>
+  <text x="42" y="{{ 46 if not text else 43 }}" text-anchor="middle" font-size="18" font-weight="900" fill="#1f2a44">{{ text or ((p * 100)|round|int ~ '%') }}</text>
+</svg>
+{%- endmacro %}
+
+{# Square 0..1 chart: points = [[x, y], ...] per series; band = highlighted x range; diagonal = perfect line #}
+{% macro square_chart(series, colors, x_label, y_label, band=None, diagonal=True, size=260, label='Chart') -%}
+<svg viewBox="-46 -10 {{ size + 60 }} {{ size + 52 }}" width="100%" style="max-width: 420px" role="img" aria-label="{{ label }}">
+  {% if band %}<rect x="{{ band[0] * size }}" y="0" width="{{ (band[1] - band[0]) * size }}" height="{{ size }}" fill="#efeafd"/>{% endif %}
+  {% for v in [0, 0.25, 0.5, 0.75, 1] %}
+    <line x1="0" x2="{{ size }}" y1="{{ size - v * size }}" y2="{{ size - v * size }}" stroke="#e5e1ee"/>
+    <text x="-8" y="{{ size - v * size + 4 }}" font-size="11" text-anchor="end" fill="#56607a">{{ (v * 100)|int }}%</text>
+    <text x="{{ v * size }}" y="{{ size + 18 }}" font-size="11" text-anchor="middle" fill="#56607a">{{ (v * 100)|int }}%</text>{% endfor %}
+  {% if diagonal %}<line x1="0" y1="{{ size }}" x2="{{ size }}" y2="0" stroke="#9aa3b8" stroke-dasharray="5 5"/>{% endif %}
+  {% for name, points in series.items() %}
+    <polyline fill="none" stroke="{{ colors[name] }}" stroke-width="3" stroke-linejoin="round"
+      points="{% for x, y in points %}{{ (x * size)|round(1) }},{{ (size - y * size)|round(1) }} {% endfor %}"/>
+    {% for x, y in points %}<circle cx="{{ x * size }}" cy="{{ size - y * size }}" r="3.5" fill="{{ colors[name] }}"><title>{{ name }}: {{ (x * 100)|round|int }}% → {{ (y * 100)|round|int }}%</title></circle>{% endfor %}
+  {% endfor %}
+  <text x="{{ size / 2 }}" y="{{ size + 38 }}" font-size="12" font-weight="700" text-anchor="middle" fill="#1f2a44">{{ x_label }}</text>
+  <text transform="translate(-36 {{ size / 2 }}) rotate(-90)" font-size="12" font-weight="700" text-anchor="middle" fill="#1f2a44">{{ y_label }}</text>
+</svg>
+{%- endmacro %}
+
+{# Horizontal bars: rows = [(label, value, shown_text)], top = the largest value #}
+{% macro hbars(rows, top, color='#2f6db0') -%}
+{% for label, value, shown in rows %}
+  <div class="hbar"><span>{{ label }}</span><div class="track"><div class="fill" style="width: {{ ([value, 0]|max / (top or 1) * 100)|round(1) }}%; background: {{ color }}"></div></div><b>{{ shown }}</b></div>
+{% endfor %}
+{%- endmacro %}
+
+{# Heat map: rows = [(label, [values])], columns = [labels]; darker = more #}
+{% macro heatmap(rows, columns, top=1, color='91, 67, 176') -%}
+<div style="display: grid; grid-template-columns: 110px repeat({{ columns|length }}, 1fr); gap: 4px; font-size: 12px; align-items: center">
+  <span></span>{% for c in columns %}<span class="muted" style="text-align: center">{{ c }}</span>{% endfor %}
+  {% for label, values in rows %}<span style="font-weight: 700">{{ label }}</span>
+    {% for v in values %}<span title="{{ v }}" style="height: 26px; border-radius: 6px; background: rgba({{ color }}, {{ (0.08 + 0.92 * v / top)|round(2) if v else 0.04 }})"></span>{% endfor %}
+  {% endfor %}
+</div>
+{%- endmacro %}

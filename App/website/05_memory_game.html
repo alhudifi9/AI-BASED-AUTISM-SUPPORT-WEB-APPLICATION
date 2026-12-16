@@ -1,0 +1,64 @@
+{% extends '00_child_layout.html' %}
+{% import '00_game_parts.html' as parts %}
+{% set nav = 'games' %}
+{% block title %}Memory game{% endblock %}
+{% block style %}
+<style>
+  .grid { flex: 1; display: grid; grid-template-columns: repeat(4, clamp(96px, min(13vw, 15vh), 220px)); gap: clamp(14px, 1.8vw, 30px); justify-content: center; align-content: center; margin-top: 18px; }
+  .mem { height: clamp(92px, min(12vw, 14vh), 210px); border: 0; border-radius: 24px; font-size: clamp(56px, 6vw, 110px); cursor: pointer; color: #fff; font-family: var(--font);
+         background: linear-gradient(140deg, #8ea9e8, #5b43b0); box-shadow: 0 6px 0 #3f2f86, var(--shadow-s);
+         transition: transform .35s var(--ease), background .2s; }
+  .mem.face { background: var(--surface); color: var(--ink); box-shadow: 0 6px 0 var(--line-2), var(--shadow-s); animation: pop .35s var(--ease); }
+  .mem { padding: 8px; overflow: hidden; } .mem .front { display: none; width: 100%; height: 100%; }
+  .mem.face .back { display: none; } .mem.face .front { display: block; }
+  .mem img.photo { width: 100%; height: 100%; object-fit: cover; border-radius: 18px; display: block; }
+  .mem.match { background: var(--green-soft); box-shadow: 0 0 0 4px var(--green); }
+  @media (max-width: 720px) { .grid { grid-template-columns: repeat(3, 100px); } .mem { height: 100px; font-size: 46px; } }
+</style>
+{% endblock %}
+{% block heading %}{{ t('memory_title', lang, skill=pick(SKILL_TITLES[activity.skill], lang)) }}{% endblock %}
+{% block content %}
+  {{ parts.progress(activity, levels, streak, lang) }}
+  <div class="grid">
+    {% for card in cards %}<button class="mem" data-face="{{ card }}" aria-label="card"><span class="back">❔</span><span class="front">{{ parts.pic(card) }}</span></button>{% endfor %}
+  </div>
+{% endblock %}
+{% block after %}
+  {{ parts.feedback(lang, t('done_round', lang) ~ ' ⭐') }}
+  {{ parts.break_screen(lang) }}
+{% endblock %}
+
+{% block script %}
+{{ parts.reply_script() }}
+<!-- ===== SCRIPT: turn two cards; a pair stays open; count mistakes; send the result at the end ===== -->
+<script>
+  const cards = [...document.querySelectorAll(".mem")];
+  const started = Date.now();
+  let open = [], mistakes = 0, found = 0, busy = false;
+
+  cards.forEach(card => card.addEventListener("click", () => {
+    if (busy || card.classList.contains("face")) return;
+    card.classList.add("face");
+    open.push(card);
+    if (open.length < 2) return;
+    const [a, b] = open;
+    open = [];
+    if (a.dataset.face === b.dataset.face) {
+      a.classList.add("match"); b.classList.add("match"); found += 1;
+      APP.celebrate(a, 6); APP.celebrate(b, 6); APP.chime();
+      if (found === cards.length / 2) finish();
+    } else {
+      mistakes += 1; busy = true;
+      setTimeout(() => { [a, b].forEach(c => c.classList.remove("face")); busy = false; }, 900);
+    }
+  }));
+
+  async function finish() {
+    try {
+      const reply = await APP.post("{{ url_for('learner.answer') }}",
+        { activity_id: {{ activity.activity_id }}, mistakes, hints: 0, response_ms: Date.now() - started });
+      showReply(reply, "{{ t('done_round', lang) }} ⭐");
+    } catch (error) { console.error("The round was not saved:", error); }
+  }
+</script>
+{% endblock %}

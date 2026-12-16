@@ -18,8 +18,15 @@ Nothing needs to be installed. To stop the app, close the black window.
 The app uses one **SQLite** database: `App/instance/autism_app.db`. It is created automatically the first time the
 app starts.
 
-- **Tables:** written in SQL in [`App/python/database.py`](App/python/database.py) (lines 19-108).
-- **Queries:** written in SQL inside the Python files listed below.
+**Ready SQL files for review** are in [`App/sql/`](App/sql/):
+
+| File | Content |
+| --- | --- |
+| [`schema.sql`](App/sql/schema.sql) | All 9 tables (`CREATE TABLE`) |
+| [`queries.sql`](App/sql/queries.sql) | The main queries the app runs, each with its file and line |
+
+In the app itself, the tables are written in [`App/python/database.py`](App/python/database.py) (lines 19-108)
+and the queries inside the Python files listed below.
 
 ### Tables
 
@@ -148,9 +155,14 @@ CREATE TABLE IF NOT EXISTS break_events (              -- every break the AI sug
 Start_App.bat      double-click to start
 App/
   app.py           main file
-  python/          application code (all the SQL is here)
+  python/          application code (the SQL the app runs)
+  sql/             schema.sql and queries.sql, ready for review
   website/         web pages
   data/            pictures, sounds and datasets
   runtime/         built-in Python, so nothing needs to be installed
   instance/        database, created on first run
 ```
+
+## Credits
+
+Picture symbols: Tawasol Symbols (Mada, Qatar), CC BY-SA 4.0. Photo credits: `App/data/Photos/photos.csv`.

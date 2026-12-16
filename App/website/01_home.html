@@ -1,0 +1,88 @@
+{% extends '00_child_layout.html' %}
+{% import 'charts.html' as charts %}
+{% import 'icons.html' as ui %}
+{% set nav = 'home' %}
+{% set game_icons = {'matching': '🧩', 'memory': '🃏', 'odd_one_out': '🔍', 'listen': '👂'} %}
+{% block title %}Home{% endblock %}
+{% block style %}
+<style>
+  .top { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
+  .hello { flex: 1; } .hello b { display: block; font-size: clamp(26px, 4vw, 36px); font-weight: 900; line-height: 1.1; }
+  .hello span { color: var(--soft); font-size: 18px; font-weight: 600; }
+  .star-pill { display: flex; align-items: center; gap: 8px; background: var(--surface); border-radius: 999px; padding: 6px 14px; box-shadow: var(--shadow-s); }
+  .star-pill .stars { font-size: 22px; min-width: 0; }
+  /* One big card to go on with the last game, at the child's own level */
+  .hero { display: flex; align-items: center; gap: 20px; padding: 20px 22px; margin-bottom: 22px; border-radius: var(--radius-l); color: #fff;
+          background: linear-gradient(120deg, #2a7a57, #1f6a4a); box-shadow: 0 14px 30px rgba(42, 122, 87, .28); position: relative; overflow: hidden; }
+  .hero::after { content: ""; position: absolute; width: 260px; height: 260px; border-radius: 50%; background: rgba(255, 255, 255, .07); inset-inline-end: -60px; top: -120px; }
+  .hero .emo { width: 84px; height: 84px; flex: none; border-radius: 24px; background: rgba(255, 255, 255, .16); display: grid; place-items: center; font-size: 50px; }
+  .hero .txt { flex: 1; z-index: 1; } .hero b { display: block; font-size: clamp(24px, 2.2vw, 36px); font-weight: 900; } .hero span { font-size: 18px; opacity: .92; }
+  .hero .btn { background: #fff; color: var(--green-dark); box-shadow: 0 4px 0 rgba(0, 0, 0, .15); z-index: 1; }
+  .tiles { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(16px, 2vw, 32px); min-height: 260px; }
+  .tile { position: relative; overflow: hidden; min-height: 220px; border-radius: var(--radius-l); color: #fff; padding: clamp(22px, 2.5vw, 44px); display: flex;
+          flex-direction: column; justify-content: flex-end; box-shadow: var(--shadow); transition: transform .25s var(--ease), box-shadow .25s; }
+  .tile:hover { transform: translateY(-4px) rotate(-.4deg); box-shadow: var(--shadow-l); }
+  .tile:active { transform: scale(.98); }
+  .tile.talk { background: linear-gradient(140deg, #2f6db0, #24578f); } .tile.play { background: linear-gradient(140deg, #2a7a57, #1f5f43); }
+  .tile .emo { position: absolute; top: 18px; inset-inline-end: 22px; font-size: clamp(96px, 11vw, 200px); line-height: 1; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .2)); }
+  .tile .ring { position: absolute; border-radius: 50%; border: 22px solid rgba(255, 255, 255, .08); width: 280px; height: 280px; inset-inline-start: -90px; top: -110px; }
+  .tile b { font-size: clamp(40px, 4.4vw, 80px); font-weight: 900; line-height: 1; } .tile small { font-size: clamp(18px, 1.6vw, 28px); font-weight: 700; opacity: .92; }
+  .pick { margin-top: 22px; display: flex; align-items: center; gap: 20px; padding: 18px 22px; border-radius: var(--radius-l);
+          background: linear-gradient(120deg, #f3effe, #fff); box-shadow: inset 0 0 0 2px var(--ai-line), var(--shadow-s); }
+  .pick .txt { flex: 1; } .pick b { display: block; font-size: clamp(22px, 2vw, 32px); font-weight: 900; margin: 6px 0 2px; }
+  .pick .sub { font-size: 17px; color: var(--soft); display: block; } .pick .why { display: block; margin-top: 4px; font-size: 14px; font-weight: 800; color: var(--ai); }
+  .pick .pthumb { width: clamp(64px, 6vw, 96px); height: clamp(64px, 6vw, 96px); font-size: 46px; }
+  .tile .bg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; background: none; font-size: clamp(96px, 11vw, 200px); place-items: start end; padding: 0; }
+  .tile .bg:not(:has(img)) { padding: 24px; }
+  .tile .bg { display: grid; } .tile .bg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tile::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+  .tile.talk::after { background: linear-gradient(0deg, rgba(36, 87, 143, .96) 0%, rgba(36, 87, 143, .55) 45%, rgba(36, 87, 143, .05) 75%); }
+  .tile.play::after { background: linear-gradient(0deg, rgba(31, 95, 67, .96) 0%, rgba(31, 95, 67, .55) 45%, rgba(31, 95, 67, .05) 75%); }
+  .tile b, .tile small { position: relative; z-index: 1; }
+  .parent-link { position: fixed; bottom: 18px; inset-inline-end: 20px; display: flex; gap: 6px; align-items: center; font-size: 15px; font-weight: 700;
+                 color: var(--soft); background: var(--surface); padding: 9px 16px; border-radius: 999px; box-shadow: var(--shadow-s); }
+  @media (max-width: 720px) { .tiles { grid-template-columns: 1fr; flex: none; } .tile { min-height: 170px; } .tile .emo { font-size: 76px; }
+    .hero, .pick { flex-wrap: wrap; } .hero .btn, .pick .btn { width: 100%; } .hero .txt, .pick .txt { min-width: 0; flex-basis: 60%; }
+    .top { flex-wrap: wrap; } .hello { flex: 1 1 60%; } .top .mascot { width: 54px; height: 54px; } .hero .emo { width: 64px; height: 64px; font-size: 38px; } }
+</style>
+{% endblock %}
+{% block header %}
+<div class="top">
+  {{ ui.mascot(76, 'happy', 'float') }}
+  <div class="hello"><b>{{ t('hello', lang) }}</b><span>{{ t('home_sub', lang) }}</span></div>
+  <div class="star-pill" title="{{ t('stars_today', lang, n=stars) }}"><span class="stars">{% for i in range(5) %}{{ '★' if i < stars else '☆' }}{% endfor %}</span></div>
+  <div class="lang"><a href="?lang=en" class="{{ 'on' if lang == 'en' }}">EN</a><a href="?lang=ar" class="{{ 'on' if lang == 'ar' }}">عربي</a></div>
+</div>
+{% endblock %}
+{% block content %}
+  <!-- Continue: the last game, at the level the AI chose (only shown after the child has played) -->
+  {% if resume %}
+  <a class="hero" id="continue" href="{{ resume_url }}">
+    {{ ui.thumb('m_' ~ resume.activity_type, 'thumb emo') }}
+    <span class="txt"><b>{{ t('continue_where', lang) }}</b>
+      <span>{{ pick(SKILL_TITLES[resume.skill], lang) }} · {{ t(resume.activity_type, lang) }} · {{ t('level', lang, n=digits(resume.difficulty_level|string) if lang == 'ar' else resume.difficulty_level) }}</span></span>
+    <span class="btn lg">{{ t('continue', lang) }}</span>
+  </a>
+  {% endif %}
+
+  <!-- Two big tiles: talk with picture cards, or play learning games -->
+  <div class="tiles">
+    <a class="tile talk" href="{{ url_for('learner.board') }}">{{ ui.thumb('m_talk', 'bg') }}<span class="ring"></span><b>{{ t('talk', lang) }}</b><small>{{ t('talk_sub', lang) }}</small></a>
+    <a class="tile play" href="{{ url_for('learner.play') }}">{{ ui.thumb('m_play', 'bg') }}<span class="ring"></span><b>{{ t('play', lang) }}</b><small>{{ t('play_sub', lang) }}</small></a>
+  </div>
+
+  <!-- The activity chosen by the AI (violet = AI); the ring shows how sure the AI is that the child will succeed -->
+  {% set skill = SKILL_TITLES[next_activity.skill] %}
+  <div class="pick" id="next-activity">
+    {{ charts.gauge(chance / 100, 86) }}
+    {{ ui.thumb('m_' ~ next_activity.skill, 'thumb pthumb') }}
+    <div class="txt">
+      <span class="chip ai">{{ t('picked', lang) }}</span>
+      <b>{{ pick(skill, lang) }}: {{ t(next_activity.activity_type, lang) }}{{ '، ' if lang == 'ar' else ', ' }}{{ t('level', lang, n=digits(next_activity.difficulty_level|string) if lang == 'ar' else next_activity.difficulty_level) }}</b>
+      <span class="sub">{{ t('picked_sub', lang) }}</span>
+      <span class="why" id="ai-why">{{ t('ai_home', lang, p=chance) }}</span>
+    </div>
+    <a class="btn go lg" href="{{ next_url }}">{{ t('start', lang) }}</a>
+  </div>
+{% endblock %}
+{% block after %}<a class="parent-link" href="{{ url_for('parent.check') }}">{{ t('parent_link', lang) }}</a>{% endblock %}

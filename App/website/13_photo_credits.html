@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Picture credits | Autism Support</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .page { min-height: 0; }
+    h1 { margin: 0 0 6px; font-size: 30px; } .lead { color: var(--soft); margin: 0 0 20px; }
+    .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+    .item { display: flex; gap: 12px; align-items: center; background: var(--surface); border-radius: 16px; padding: 10px; box-shadow: var(--shadow-s); font-size: 13px; }
+    .item img { width: 64px; height: 64px; object-fit: cover; border-radius: 12px; flex: none; }
+    .item b { display: block; font-size: 14px; } .item a { color: var(--blue); text-decoration: underline; }
+  </style>
+</head>
+<body class="child">
+<div class="page">
+  <p><a class="btn ghost sm" href="{{ url_for('learner.home') }}">← Home</a></p>
+  <h1>Picture credits</h1>
+  <p class="lead">Thank you to the photographers. Every photo is used under the license shown (CC0, CC BY or CC BY-SA) and was cropped to a square.
+    Talk board symbols: Tawasol Symbols (Mada, Qatar), CC BY-SA 4.0.</p>
+  <div class="list">
+    {% for p in photos %}
+      <div class="item"><img src="{{ url_for('learner.photo', name=p.key ~ '.jpg') }}" alt="" loading="lazy">
+        <span><b>{{ p.title or p.key }}</b>by {{ p.creator or 'unknown' }} ·
+          <a href="{{ p.license_url }}" rel="noopener">{{ {'cc0': 'CC0', 'pdm': 'Public domain'}.get(p.license, 'CC ' ~ p.license|upper ~ ' ' ~ p.license_version) }}</a> ·
+          <a href="{{ p.source_page }}" rel="noopener">source</a></span></div>
+    {% else %}<p class="muted">No photos are installed yet: run tools/prepare_photos.py.</p>{% endfor %}
+  </div>
+</div>
+</body>
+</html>

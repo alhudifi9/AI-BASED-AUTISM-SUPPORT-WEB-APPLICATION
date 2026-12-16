@@ -1,0 +1,95 @@
+{% extends '00_child_layout.html' %}
+{% import '00_game_parts.html' as parts %}
+{% set nav = 'games' %}
+{% set kind = activity.activity_type %}
+{% block title %}{{ t(kind, 'en') }}{% endblock %}
+{% block style %}
+<!-- amber is used for hints, never red, so a mistake never looks alarming; violet marks everything the AI decides -->
+<style>
+  .stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(16px, 3vh, 40px); margin-top: 14px; }
+  .target { width: clamp(160px, 17vw, 300px); height: clamp(160px, 17vw, 300px); border-radius: 36px; display: grid; place-items: center; font-size: clamp(90px, 10vw, 180px); background: var(--surface);
+            box-shadow: var(--shadow), inset 0 0 0 4px var(--blue-soft); position: relative; }
+  .target::after { content: "?"; position: absolute; inset-inline-end: -14px; top: -14px; width: 40px; height: 40px; border-radius: 50%;
+                   background: var(--blue); color: #fff; display: grid; place-items: center; font-size: 22px; font-weight: 900; }
+  .listen-btn { width: 180px; height: 130px; border-radius: 36px; border: 0; background: linear-gradient(140deg, #2f6db0, #24578f); color: #fff;
+                font-size: 66px; cursor: pointer; box-shadow: 0 8px 0 #1c4675, var(--shadow); }
+  .listen-btn:active { transform: translateY(6px); box-shadow: 0 2px 0 #1c4675; }
+  .word { font-size: 28px; font-weight: 900; }
+  .options { display: flex; flex-wrap: wrap; gap: clamp(16px, 2vw, 36px); justify-content: center; margin-top: 6px; }
+  .opt { width: clamp(140px, min(17vw, 34vh), 340px); height: clamp(140px, min(17vw, 34vh), 340px); border: 0; border-radius: 30px; background: var(--surface); font-size: clamp(76px, 8vw, 150px); cursor: pointer; color: var(--ink);
+         box-shadow: 0 6px 0 var(--line-2), var(--shadow-s); transition: transform .2s var(--ease), opacity .3s; }
+  .opt:hover { transform: translateY(-4px); }
+  .opt:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--line-2); }
+  .target img.photo, .opt img.photo { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
+  .target { padding: 8px; } .target img.photo { border-radius: 28px; }
+  .opt { padding: 8px; overflow: hidden; } .opt img.photo { border-radius: 22px; }
+  .opt.right { box-shadow: 0 0 0 5px var(--green), 0 0 0 12px var(--green-soft); }
+  .opt.dim { opacity: .3; transform: scale(.94); }
+  .hint-bar { position: fixed; bottom: 24px; inset-inline-start: 24px; display: flex; gap: 12px; align-items: center; }
+  .note { display: none; background: var(--amber-soft); color: var(--amber-ink); border-radius: 999px; padding: 8px 16px; font-weight: 800; }
+  @media (max-width: 720px) { .opt { width: 104px; height: 104px; font-size: 56px; border-radius: 22px; } .target { width: 130px; height: 130px; font-size: 74px; } }
+</style>
+{% endblock %}
+{% block heading %}
+  {% if kind == 'matching' %}{{ t('find_same', lang, skill=pick(SKILL_NAMES[activity.skill], lang)) }}
+  {% elif kind == 'odd_one_out' %}{{ t('find_different', lang) }}
+  {% else %}{{ t('listen_title', lang) }}{% endif %}
+{% endblock %}
+{% block content %}
+  {{ parts.progress(activity, levels, streak, lang) }}
+  <div class="stage">
+    {% if kind == 'matching' %}<div class="target">{{ parts.pic(question.target) }}</div>{% endif %}
+    {% if kind == 'listen' %}
+      <button class="listen-btn" id="say" title="{{ t('say_again', lang) }}" data-audio="{{ url_for('learner.audio', name='word_' ~ question.group ~ '.wav') }}">🔊</button>
+      <b class="word">{{ question.word_ar if lang == 'ar' else question.word_en }}</b>
+    {% endif %}
+    <div class="options">
+      {% for option in question.options %}<button class="opt" data-index="{{ loop.index0 }}" aria-label="{{ picture(option).alt }}">{{ parts.pic(option) }}</button>{% endfor %}
+    </div>
+  </div>
+{% endblock %}
+{% block after %}
+  {% if hints_allowed %}<div class="hint-bar"><button class="btn hint" id="hint">{{ t('hint', lang) }}</button><span class="note" id="hint-note">{{ t('hint_note', lang) }}</span></div>
+  {% else %}<div class="hint-bar"><span class="note" style="display: inline">🏆 {{ t('no_hint', lang) }}</span></div>{% endif %}
+  {{ parts.feedback(lang) }}
+  {{ parts.break_screen(lang) }}
+{% endblock %}
+
+{% block script %}
+{{ parts.reply_script() }}
+<!-- ===== SCRIPT: (listen) say the word, hint, answer, praise, and the AI's choice of the next level ===== -->
+<script>
+  const answerIndex = {{ question.answer_index }};
+  const started = Date.now();
+  let hints = 0, answered = false;
+  const options = [...document.querySelectorAll(".opt")];
+
+  {% if kind == 'listen' %}
+  const sayWord = () => APP.say("{{ question.word_ar if lang == 'ar' else question.word_en }}", [document.getElementById("say").dataset.audio]);
+  document.getElementById("say").addEventListener("click", sayWord);
+  setTimeout(sayWord, 400);
+  {% endif %}
+
+  // Hint: fade one wrong choice (never shows the answer directly)
+  document.getElementById("hint")?.addEventListener("click", () => {
+    const wrong = options.filter(o => Number(o.dataset.index) !== answerIndex && !o.classList.contains("dim"));
+    if (wrong.length > 1 && !answered) { wrong[0].classList.add("dim"); hints += 1; document.getElementById("hint-note").style.display = "inline"; }
+  });
+
+  options.forEach(option => option.addEventListener("click", async () => {
+    if (answered) return;
+    answered = true;
+    document.querySelector(".hint-bar").style.display = "none";        // make room for the AI coach's message
+    const choice = Number(option.dataset.index);
+    options.forEach(o => o.classList.toggle("dim", Number(o.dataset.index) !== answerIndex));
+    options[answerIndex].classList.add("right");          // always show the right picture calmly
+    if (choice === answerIndex) APP.celebrate(option);      // stars from the card the child chose
+    else APP.guide(options[answerIndex]);                    // calmly show the right one, no "wrong" effect
+    try {
+      const reply = await APP.post("{{ url_for('learner.answer') }}",
+        { activity_id: {{ activity.activity_id }}, choice, hints, response_ms: Date.now() - started });
+      showReply(reply, reply.correct ? "{{ t('great', lang) }}" : "{{ t('try_again', lang) }}");
+    } catch (error) { console.error("The answer was not saved:", error); answered = false; }
+  }));
+</script>
+{% endblock %}

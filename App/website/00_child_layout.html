@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+{# ===== LAYOUT OF EVERY CHILD SCREEN: the same three big buttons (Home / Talk / Games) in the same place ===== #}
+<html lang="{{ lang }}" dir="{{ 'rtl' if lang == 'ar' else 'ltr' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="theme-color" content="#f7f5fb">
+  <title>{% block title %}{% endblock %} | Autism Support</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% block style %}{% endblock %}
+</head>
+<body class="child {{ 'calm' if calm }}">
+<div class="page">
+  {% block header %}
+  <header class="kid-head">
+    <nav class="kidnav"><a class="{{ 'on' if nav == 'home' }}" href="{{ url_for('learner.home') }}">🏠<small>{{ t('nav_home', lang) }}</small></a><a class="{{ 'on' if nav == 'talk' }}" href="{{ url_for('learner.board') }}">💬<small>{{ t('nav_talk', lang) }}</small></a><a class="{{ 'on' if nav == 'games' }}" href="{{ url_for('learner.play') }}">🧩<small>{{ t('nav_games', lang) }}</small></a></nav>
+    <h1>{% block heading %}{% endblock %}</h1>
+    {% block head_end %}<span class="stars" id="stars"></span>{% endblock %}
+  </header>
+  {% endblock %}
+  {% block content %}{% endblock %}
+</div>
+{% block after %}{% endblock %}
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block script %}{% endblock %}
+</body>
+</html>

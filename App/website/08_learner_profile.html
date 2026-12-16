@@ -1,0 +1,30 @@
+{% extends '00_parent_layout.html' %}
+{% block title %}Child profile{% endblock %}
+{% block heading %}Child profile{% endblock %}
+{% block lead %}No name, no diagnosis and no medical data are stored.{% endblock %}
+{% block content %}
+  <form class="card" method="post" style="max-width: 760px">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="title">Language of the learner screens</label>
+    <div class="pills">
+      <label><input type="radio" name="language" value="en" {{ 'checked' if learner.language == 'en' }}> English</label>
+      <label><input type="radio" name="language" value="ar" {{ 'checked' if learner.language == 'ar' }}> العربية</label>
+    </div>
+    <label class="title">Preferred activities (the AI recommends only these; none ticked = all)</label>
+    <div class="pills">
+      {% for skill, titles in SKILL_TITLES.items() %}
+        <label><input type="checkbox" name="skills" value="{{ skill }}" {{ 'checked' if skill in chosen }}> {{ titles[0] }}</label>
+      {% endfor %}
+    </div>
+    <label class="title">Pictures on the talk board</label>
+    <div class="pills">
+      <label><input type="radio" name="picture_style" value="symbols" {{ 'checked' if learner.picture_style != 'photos' }}> Symbols (drawings)</label>
+      <label><input type="radio" name="picture_style" value="photos" {{ 'checked' if learner.picture_style == 'photos' }}> Real photos</label>
+    </div>
+    <p class="muted" style="font-size: 14px; margin: 8px 0 0">Some children understand photos better, others symbols. Words like "I want" or "yes" and the people cards always use symbols.</p>
+    <label class="title">Sensory comfort</label>
+    <label class="switch"><input type="checkbox" name="calm_mode" value="1" {{ 'checked' if learner.calm_mode }}>
+      <span><b>Calm mode</b><br><span class="muted" style="font-size: 14px">No moving pictures, no confetti and softer colors on the child's screens. Helpful for a child who is easily overwhelmed.</span></span></label>
+    <button class="btn go" type="submit" style="margin-top: 22px">Save profile</button>
+  </form>
+{% endblock %}

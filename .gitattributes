@@ -1,0 +1,2 @@
+# Store every file exactly as it is (no line-ending changes), so Start_App.bat and the bundled Python stay intact
+* -text
