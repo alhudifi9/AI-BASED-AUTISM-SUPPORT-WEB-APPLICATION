@@ -18,6 +18,38 @@ as [`schema.sql`](schema.sql).
 | 8 | [`recommendations`](#recommendations) | Every next activity the AI chose, and why. |
 | 9 | [`break_events`](#break_events) | Every break the app suggested. |
 
+## Relationships
+
+Each line is a link: one row on the left can have **many** rows on the right. `learner` (the child) is the
+center of the database; `activities` and `model_versions` are shared and do not belong to one child.
+
+```mermaid
+erDiagram
+    learner ||--o{ board_cards : "has"
+    board_cards ||--o{ communication_log : "is tapped in"
+    learner ||--o{ communication_log : "taps"
+    activities ||--o{ attempts : "is answered in"
+    learner ||--o{ attempts : "answers"
+    learner ||--o{ skill_ratings : "has a score in"
+    model_versions ||--o{ recommendations : "makes"
+    activities ||--o{ recommendations : "is chosen in"
+    learner ||--o{ recommendations : "receives"
+    learner ||--o{ break_events : "is offered"
+```
+
+| From (one) | To (many) | Linked by | In words |
+| --- | --- | --- | --- |
+| [`learner`](#learner) | [`board_cards`](#board_cards) | `board_cards.learner_id` → `learner.learner_id` | A child has many picture cards on the board |
+| [`board_cards`](#board_cards) | [`communication_log`](#communication_log) | `communication_log.card_id` → `board_cards.card_id` | A card can be tapped many times |
+| [`learner`](#learner) | [`communication_log`](#communication_log) | `communication_log.learner_id` → `learner.learner_id` | A child makes many taps |
+| [`activities`](#activities) | [`attempts`](#attempts) | `attempts.activity_id` → `activities.activity_id` | A question can be answered many times |
+| [`learner`](#learner) | [`attempts`](#attempts) | `attempts.learner_id` → `learner.learner_id` | A child gives many answers |
+| [`learner`](#learner) | [`skill_ratings`](#skill_ratings) | `skill_ratings.learner_id` → `learner.learner_id` | A child has one score per skill (5 skills) |
+| [`model_versions`](#model_versions) | [`recommendations`](#recommendations) | `recommendations.model_id` → `model_versions.model_id` | A trained model makes many choices |
+| [`activities`](#activities) | [`recommendations`](#recommendations) | `recommendations.activity_id` → `activities.activity_id` | A question can be chosen many times |
+| [`learner`](#learner) | [`recommendations`](#recommendations) | `recommendations.learner_id` → `learner.learner_id` | A child receives many choices from the AI |
+| [`learner`](#learner) | [`break_events`](#break_events) | `break_events.learner_id` → `learner.learner_id` | A child can be offered many breaks |
+
 ## learner
 
 The child's profile and settings. Every other child table links here.
