@@ -22,6 +22,7 @@ app starts.
 
 | File | Content |
 | --- | --- |
+| [`tables.md`](App/sql/tables.md) | **View the tables:** each table drawn as a table, with its columns and links |
 | [`schema.sql`](App/sql/schema.sql) | All 9 tables (`CREATE TABLE`) |
 | [`queries.sql`](App/sql/queries.sql) | The main queries the app runs, each with its file and line |
 
@@ -156,7 +157,7 @@ Start_App.bat      double-click to start
 App/
   app.py           main file
   python/          application code (the SQL the app runs)
-  sql/             schema.sql and queries.sql, ready for review
+  sql/             tables.md, schema.sql and queries.sql, ready for review
   website/         web pages
   data/            pictures, sounds and datasets
   runtime/         built-in Python, so nothing needs to be installed
